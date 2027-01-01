@@ -3,7 +3,7 @@ import { goalText, STAGES, starsFor } from '../core/campaign.ts';
 import { TUNE } from '../core/constants.ts';
 import type { DayKey } from '../core/dates.ts';
 import { dayRecord, triesLeft, useTry, type RunResult } from '../core/save.ts';
-import { medalFor, multiplier, toScore } from '../core/scoring.ts';
+import { MEDAL_NAME, MEDAL_SCORE, MEDALS, medalFor, multiplier, toScore } from '../core/scoring.ts';
 import { scoreOf } from '../core/sim.ts';
 import { startTutorial, TUTORIAL, tutorialStep } from '../core/tutorial.ts';
 import type { GameEvent, RunConfig, World } from '../core/types.ts';
@@ -48,6 +48,7 @@ class GameScreen {
   private mid = h('div', { class: 'hud-time' });
   private bar = h('div', { class: 'hud-bar' });
   private boss = h('div', { class: 'hud-boss', hidden: true });
+  private goal = h('div', { class: 'hud-goal' });
   private chance = h('div', { class: 'hud-chance', role: 'img' });
   private overlay = h('div', { class: 'overlay' });
   private lesson = h('div', { class: 'lesson', hidden: true });
@@ -61,7 +62,7 @@ class GameScreen {
     this.pauseBtn = h('button', { class: 'btn ghost hud-btn', 'data-nav': 'pause', tabindex: '-1', onclick: () => this.pause() }, 'Pause');
     this.el = h('main', { class: `screen game${two ? ' two' : ''}`, 'aria-label': spec.title },
       h('div', { class: 'hud' },
-        h('div', { class: 'hud-left' }, this.score, this.chainBox),
+        h('div', { class: 'hud-left' }, this.score, h('div', {}, this.chainBox, this.goal)),
         h('div', { class: 'hud-mid' }, this.mid, this.bar, this.boss),
         h('div', { class: 'hud-right' }, this.chance, this.pauseBtn, h('button', { class: 'btn ghost hud-btn', 'data-nav': 'help', tabindex: '-1', onclick: () => { if (this.phase !== 'paused') this.pause(); app.openHelp(); } }, 'Help'))),
       this.lesson, this.overlay);
@@ -102,7 +103,7 @@ class GameScreen {
     this.trySpent = false;
     this.tut = startTutorial();
     this.shown = 0;
-    app.renderer.topInset = 58;
+    app.renderer.topInset = 62;
     app.renderer.bottomInset = 0;
     this.session = new Session({
       cfg, renderer: app.renderer, audio: app.audio, input: this.input, assist: app.save.settings.assist, speed: spec.speed, ghost,
@@ -252,7 +253,7 @@ class GameScreen {
   private clearLesson(): void {
     const r = this.app.renderer, box = this.lesson;
     const top = box.offsetTop < 40;
-    r.topInset = top && !box.hidden ? Math.max(58, box.offsetTop + box.offsetHeight + 4) : 58;
+    r.topInset = top && !box.hidden ? Math.max(62, box.offsetTop + box.offsetHeight + 4) : 62;
     r.bottomInset = top || box.hidden ? 0 : innerHeight - box.offsetTop;
   }
 
@@ -277,6 +278,7 @@ class GameScreen {
       if (Math.abs(s - this.shown) < 12) this.shown = s;
       setText(this.score, num(this.shown));
       setText(this.chainBox, p.chain > 1 ? `chain ${p.chain}  x${multiplier(p.chain).toFixed(1)}` : p.bestChain ? `best chain ${p.bestChain}` : '');
+      setText(this.goal, this.spec.stage || c.mode === 'practice' || c.mode === 'bossrush' ? '' : nextMedal(s));
       if (!c.invincible && this.chance.dataset.n !== String(p.spare)) {
         this.chance.dataset.n = String(p.spare);
         this.chance.setAttribute('aria-label', p.spare ? `${p.spare} spare ${p.spare === 1 ? 'needle' : 'needles'}` : 'Last needle');
@@ -330,13 +332,19 @@ class GameScreen {
   }
 }
 
+/** What to reach for right now, so there is always a next goal on screen. */
+function nextMedal(score: number): string {
+  const m = MEDALS.find((x) => x !== 'none' && score < MEDAL_SCORE[x]);
+  return m && m !== 'none' ? `${MEDAL_NAME[m]} at ${num(MEDAL_SCORE[m])}` : 'Top of the chart';
+}
+
 /** Shown once the four lessons are finished. */
 const tutorialDone: Make = (app) => {
   const el = h('main', { class: 'screen center', 'aria-label': 'Tutorial complete' },
     h('div', { class: 'card' },
       h('h1', {}, 'You are ready'),
-      h('p', {}, 'Aim, dash, slice, keep the chain. Look at the ring around your spark: when it runs out, you touch the ground.'),
-      h('button', { class: 'btn primary', 'data-first': true, onclick: () => { app.goHome(); app.push(dailyEntry.make); } }, 'Play today\u2019s arena'),
+      h('p', {}, 'Aim, dash, stitch, keep the chain. Watch the ring around your needle: when it runs out, you touch the felt and the chain ends.'),
+      h('button', { class: 'btn primary', 'data-first': true, onclick: () => { app.goHome(); app.push(dailyEntry.make); } }, 'Play today\u2019s hoop'),
       h('button', { class: 'btn', 'data-nav': 'back', onclick: () => app.goHome() }, 'Menu'),
       h('button', { class: 'btn ghost', 'data-nav': 'help', onclick: () => app.openHelp() }, 'Help')));
   return { name: 'tutorial-done', el };

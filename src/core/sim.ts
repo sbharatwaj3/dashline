@@ -25,7 +25,7 @@ export function createWorld(cfg: RunConfig): World {
   if (players.length === 1) players[0].spare = TUNE.spares;
   return {
     cfg, tick: 0, time: 0, rngState: makeRng(cfg.seed ^ 0x5eed), players, enemies: [], pending: [], orbs: [], boss: null, bossIndex: 0, bossGap: 0.6,
-    bounds: boundsAt(cfg.arena, 0, cfg.duration), hitstop: 0, scale: 1, waveIndex: 0, waveClock: 0, nextId: 1, over: null, events: [], lines: [], marks: [], log: [],
+    bounds: boundsAt(cfg.arena, 0, cfg.duration), hitstop: 0, scale: 1, waveIndex: 0, waveClock: 0, nextId: 1, over: null, events: [], lines: [], marks: [], log: [], brokenBy: null,
   };
 }
 
@@ -370,14 +370,14 @@ function checkHarm(w: World, p: Player): void {
   for (const e of w.enemies) {
     if (e.dead || e.harmless > 0) continue;
     const reach = e.r + TUNE.playerR * 0.75;
-    if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < reach * reach) return hurt(w, p);
+    if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 < reach * reach) { w.brokenBy = e.kind; return hurt(w, p); }
   }
   for (const o of w.orbs) {
     const reach = TUNE.orbR + TUNE.playerR * 0.7;
-    if (!o.dead && (o.x - p.x) ** 2 + (o.y - p.y) ** 2 < reach * reach) { o.dead = true; return hurt(w, p); }
+    if (!o.dead && (o.x - p.x) ** 2 + (o.y - p.y) ** 2 < reach * reach) { o.dead = true; w.brokenBy = 'orb'; return hurt(w, p); }
   }
   const b = w.boss;
-  if (b && b.intro <= 0 && Math.hypot(b.x - p.x, b.y - p.y) < b.r + TUNE.playerR * 0.6) hurt(w, p);
+  if (b && b.intro <= 0 && Math.hypot(b.x - p.x, b.y - p.y) < b.r + TUNE.playerR * 0.6) { w.brokenBy = 'boss'; hurt(w, p); }
 }
 
 function hurt(w: World, p: Player): void {

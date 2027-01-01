@@ -205,7 +205,7 @@ describe('saves', () => {
     const r = parseSave(JSON.stringify(s));
     for (const a of ACTIONS) expect(r.ok && r.data.settings.keys[a].length).toBeGreaterThan(0);
   });
-  it.each([['  Ada  ', 'Ada'], ['', 'Spark'], [5, 'Spark'], ['<b>Bo</b>', 'bBo/b'], ['a'.repeat(40), 'a'.repeat(16)]])('cleans the name %s', (a, b) => { expect(cleanName(a)).toBe(b); });
+  it.each([['  Ada  ', 'Ada'], ['', 'Needle'], [5, 'Needle'], ['<b>Bo</b>', 'bBo/b'], ['a'.repeat(40), 'a'.repeat(16)]])('cleans the name %s', (a, b) => { expect(cleanName(a)).toBe(b); });
 });
 
 describe('share text', () => {

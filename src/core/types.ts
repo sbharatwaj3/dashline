@@ -199,6 +199,8 @@ export interface World {
   marks: KillMark[];
   /** Accepted dashes as [tick, player, angle, ...]: with the config, this is the whole run. */
   log: number[];
+  /** What ended the run. */
+  brokenBy: EnemyKind | 'orb' | 'boss' | null;
 }
 
 /** A dash command: angle in radians for a player, or null/undefined for none. */

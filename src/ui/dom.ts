@@ -29,16 +29,16 @@ export function svg(markup: string, cls = ''): HTMLElement {
 }
 
 const MEDAL_ART: Record<Medal, [string, string, number]> = {
-  none: ['#2a3577', '#5563b8', 0], bronze: ['#7a3d1d', '#f0a070', 1], silver: ['#4b5a85', '#dfe7ff', 2], gold: ['#8a5a00', '#ffd84a', 3], unbroken: ['#0b3a55', '#ffffff', 4],
+  none: ['#8a1a45', '#f2b8cb', 0], bronze: ['#c9763f', '#ffe0c2', 1], silver: ['#aebccb', '#ffffff', 2], gold: ['#f2a81d', '#fff6c9', 3], unbroken: ['#0f5256', '#ffffff', 4],
 };
-/** Medals are told apart by the number of slashes as well as the colour. */
+/** Sewn-on badges, told apart by the number of crosses as well as the colour. */
 export function medalIcon(m: Medal): HTMLElement {
   const [fill, line, n] = MEDAL_ART[m];
-  const cuts = n === 4
-    ? `<path d="M12 46 25 22 33 42 52 16" fill="none" stroke="var(--trail)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 46 25 22 33 42 52 16" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`
-    : Array.from({ length: n }, (_, i) => { const x = 32 + (i - (n - 1) / 2) * 11; return `<path d="M${x - 7} 44 ${x + 7} 20" stroke="${line}" stroke-width="5" stroke-linecap="round"/>`; }).join('');
-  const el = svg(`<svg viewBox="0 0 64 64"><path d="M32 3 57 17.5v29L32 61 7 46.500v-29z" fill="${fill}" stroke="${line}" stroke-width="3.5" stroke-linejoin="round" ${m === 'none' ? 'stroke-dasharray="6 6"' : ''}/>${cuts}</svg>`, `medal medal-${m}`);
-  return el;
+  const cross = (x: number, y: number, s: number, c: string): string => `<path d="M${x - s} ${y - s}l${s * 2} ${s * 2}m0 ${-s * 2}l${-s * 2} ${s * 2}" stroke="${c}" stroke-width="4.5" stroke-linecap="round"/>`;
+  const art = n === 4
+    ? '<path d="M14 42C22 18 30 50 38 30S50 20 51 17" fill="none" stroke="var(--trail)" stroke-width="5" stroke-linecap="round" stroke-dasharray="8 7"/><path d="M12 50 54 12" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
+    : [[], [[32, 32]], [[22, 32], [42, 32]], [[32, 22], [21, 41], [43, 41]]][n].map(([x, y]) => cross(x, y, n === 1 ? 9 : 6, line)).join('');
+  return svg(`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="${fill}" stroke="#3a0c22" stroke-width="3"/><circle cx="32" cy="32" r="23" fill="none" stroke="${line}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 5"/>${art}</svg>`, `medal medal-${m}`);
 }
 
 export const num = (n: number): string => Math.round(n).toLocaleString('en-US');

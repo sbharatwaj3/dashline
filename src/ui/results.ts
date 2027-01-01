@@ -1,7 +1,8 @@
+import { BOSSES } from '../core/bosses.ts';
 import { STAGES } from '../core/campaign.ts';
 import { dayNumber } from '../core/dates.ts';
 import { applyRun, dayRecord, liveStreak, triesLeft, type RunResult } from '../core/save.ts';
-import { labelFor, medalRank, MEDAL_NAME, MEDAL_SCORE, toScore, UNBROKEN_CHAIN } from '../core/scoring.ts';
+import { labelFor, medalRank, MEDAL_NAME, MEDAL_SCORE, MEDALS, toScore, UNBROKEN_CHAIN } from '../core/scoring.ts';
 import { shareText } from '../core/share.ts';
 import { createWorld, replayStep } from '../core/sim.ts';
 import { isUnlocked, STYLES } from '../core/unlocks.ts';
@@ -31,8 +32,8 @@ export async function share(app: App, text: string): Promise<void> {
 }
 
 function headline(r: RunResult): string {
-  if (r.mode === 'campaign') return r.stars ? 'Stage cleared' : 'Not this time';
-  if (r.mode === 'bossrush') return r.reason === 'goal' ? 'All four broken' : 'Not this time';
+  if (r.mode === 'campaign') return r.stars ? 'Stage sewn up' : 'Needle broken';
+  if (r.mode === 'bossrush') return r.reason === 'goal' ? 'All four sewn up' : 'Needle broken';
   if (r.mode === 'practice') return 'Practice over';
   return labelFor(r.medal);
 }
@@ -42,16 +43,42 @@ function advice(r: RunResult, w: World): string {
   const p = w.players[0];
   if (r.mode === 'campaign' && r.stage) {
     const s = STAGES[r.stage - 1];
-    if (!r.stars) return s.boss ? 'Use the small ones to stay in the air, then cut the glowing point.' : s.tip;
+    if (!r.stars) return s.boss ? 'Use the small ones to stay in the air, then hit the bright number.' : s.tip;
     return r.stars === 3 ? 'All three stars. Nothing left to prove here.' : r.chain < s.star ? `Reach a ${s.star} chain for another star.` : 'Clear it without breaking a needle for another star.';
   }
   if (r.medal === 'unbroken') return 'The rarest medal there is.';
   if (p.dashes > 6 && p.misses / p.dashes > 0.4) return 'Lots of dashes hit nothing. Wait for the white marks before you go.';
-  if (r.medal === 'none') return `Bronze starts at ${num(MEDAL_SCORE.bronze)}. Longer chains are worth far more than single kills.`;
-  if (r.medal === 'bronze') return `Silver starts at ${num(MEDAL_SCORE.silver)}. Lines of enemies are worth waiting for.`;
+  if (r.medal === 'none') return `Bronze starts at ${num(MEDAL_SCORE.bronze)}. Longer chains are worth far more than single buttons.`;
+  if (r.medal === 'bronze') return `Silver starts at ${num(MEDAL_SCORE.silver)}. Lines of buttons are worth waiting for.`;
   if (r.medal === 'silver') return `Gold starts at ${num(MEDAL_SCORE.gold)}. Plan the next line while time is slow.`;
   if (r.score >= MEDAL_SCORE.unbroken && p.torn && r.chain >= UNBROKEN_CHAIN) return 'So close. Unbroken means not one broken needle.';
   return `Unbroken needs ${num(MEDAL_SCORE.unbroken)}, a ${UNBROKEN_CHAIN} chain and no broken needles.`;
+}
+
+const BROKE: Record<NonNullable<World['brokenBy']>, string> = {
+  drifter: 'A button rolled into you.', shard: 'Half a popper got you.', splitter: 'A popper got you.', shield: 'A thimble ran you down.', charger: 'A pin ran you through.', turret: 'You drifted into a pincushion.', magnet: 'A magnet got hold of you.', elite: 'A buckle caught you.', orb: 'A bead hit you.', boss: 'You touched the big one.',
+};
+const lost = (r: RunResult, w: World): string => (r.reason === 'dead' && w.brokenBy ? `${BROKE[w.brokenBy]} ` : '');
+
+/** How close you came to the next thing worth having: the words, and how full the tape is. */
+export function chase(r: RunResult, w: World): { text: string; fill: number } | null {
+  const p = w.players[0];
+  const to = (have: number, want: number, text: (left: number) => string): { text: string; fill: number } => ({ text: text(Math.max(0, want - have)), fill: Math.min(1, have / want) });
+  if (r.mode === 'campaign' && r.stage && !r.stars) {
+    const g = STAGES[r.stage - 1].goal;
+    if (g.type === 'kills') return to(p.kills, g.n, (n) => `${n} short of clearing it`);
+    if (g.type === 'chain') return to(p.bestChain, g.n, (n) => `${n} short of a ${g.n} chain`);
+    if (g.type === 'survive') return to(w.time, g.n, (n) => `${Math.ceil(n)} seconds short`);
+  }
+  if (w.boss && !r.stars && r.reason === 'dead') {
+    const b = w.boss, all = b.rounds * b.weak.length;
+    return to(b.round * b.weak.length + b.next, all, (n) => `${BOSSES[b.kind].name} had ${n} of ${all} points left`);
+  }
+  if (r.mode === 'campaign' && r.stage && r.chain < STAGES[r.stage - 1].star) return to(r.chain, STAGES[r.stage - 1].star, (n) => `${n} short of the chain star`);
+  if (r.mode === 'campaign' || r.mode === 'bossrush' || r.mode === 'practice' || r.medal === 'unbroken') return null;
+  const next = MEDALS[medalRank(r.medal) + 1] as 'bronze' | 'silver' | 'gold' | 'unbroken';
+  if (next === 'unbroken' && r.score >= MEDAL_SCORE.unbroken) return r.chain < UNBROKEN_CHAIN ? to(r.chain, UNBROKEN_CHAIN, (n) => `${n} links short of Unbroken`) : { text: 'One broken needle short of Unbroken', fill: 0.99 };
+  return to(r.score, MEDAL_SCORE[next], (n) => `${num(n)} short of ${MEDAL_NAME[next].toLowerCase()}`);
 }
 
 export function resultsScreen({ world, result: r, again }: Args): Make {
@@ -69,7 +96,7 @@ export function resultsScreen({ world, result: r, again }: Args): Make {
     const canAgain = tries === null || tries > 0;
     const nextStage = r.mode === 'campaign' && r.stars > 0 && r.stage! < STAGES.length ? r.stage! + 1 : null;
 
-    const facts: [string, string][] = [['Best chain', num(r.chain)], ['Kills', num(r.kills)], ['Most in one dash', num(r.multi)], ['Multi-kills', num(world.players[0].multis)], ['Orbs sliced', num(r.slices)], ['Time', clock(r.seconds)]];
+    const facts: [string, string][] = [['Best chain', num(r.chain)], ['Stitched down', num(r.kills)], ['Most in one dash', num(r.multi)], ['Doubles or more', num(world.players[0].multis)], ['Beads caught', num(r.slices)], ['Time', clock(r.seconds)]];
     const notes: string[] = [];
     if (isNew) notes.push('New best score');
     if (r.chain > before.stats.bestChain && r.chain > 1 && r.mode !== 'practice') notes.push('New best chain');
@@ -79,8 +106,9 @@ export function resultsScreen({ world, result: r, again }: Args): Make {
       const s = liveStreak(after.streak, r.key);
       if (s > 1) notes.push(`${s} day streak`);
     }
-    for (const s of fresh) notes.push(`New trail unlocked: ${s.name}`);
+    for (const s of fresh) notes.push(`New stitch: ${s.name}`);
 
+    const goal = chase(r, world);
     const view = replayView(app, world);
     const badge = r.mode === 'campaign'
       ? h('div', { class: 'stars', 'aria-label': `${r.stars} of 3 stars` }, ...[1, 2, 3].map((i) => h('i', { class: i <= r.stars ? 'on' : '', style: `--d:${i}` })))
@@ -92,7 +120,8 @@ export function resultsScreen({ world, result: r, again }: Args): Make {
         h('section', { class: 'verdict' },
           h('div', { class: 'verdict-top' }, badge, h('div', {}, h('h2', { class: 'label' }, headline(r)), big)),
           notes.length ? h('ul', { class: 'notes' }, ...notes.map((n) => h('li', {}, n))) : null,
-          h('p', { class: 'advice' }, advice(r, world)),
+          goal ? h('div', { class: `chase${goal.fill >= 0.8 && goal.fill < 1 ? ' near' : ''}`, style: `--fill:${goal.fill}` }, h('b', {}, goal.text), h('div', { class: 'tape' }, h('i'))) : null,
+          h('p', { class: 'advice' }, lost(r, world), advice(r, world)),
           h('dl', { class: 'facts' }, ...facts.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v)))),
           h('div', { class: 'row' },
             nextStage ? h('button', { class: 'btn primary', 'data-first': true, 'data-act': 'next', onclick: () => app.replace(gameScreen(stageSpec(nextStage, () => stageConfig(STAGES[nextStage - 1])))) }, 'Next stage') : null,
@@ -123,7 +152,7 @@ export function resultsScreen({ world, result: r, again }: Args): Make {
   };
 }
 
-export const endlessSpec = (app: App): RunSpec => ({ cfg: () => endless(app.randomSeed()), title: 'Endless', brief: ['It never stops and it never gets easier. How long can you stay up?'] });
+export const endlessSpec = (app: App): RunSpec => ({ cfg: () => endless(app.randomSeed()), title: 'Endless', brief: ['The buttons never stop coming. How long can you keep the thread going?'] });
 
 type Tab = 'lines' | 'heat' | 'best';
 
@@ -140,7 +169,7 @@ function replayView(app: App, w: World): { el: HTMLElement; frame: (dt: number) 
   let load: { world: World; i: number; to: number } | null = null;
   let mini: Renderer | null = null;
 
-  const names: [Tab, string][] = [['lines', 'Dash lines'], ['heat', 'Kill map'], ['best', 'Best chain']];
+  const names: [Tab, string][] = [['lines', 'Your stitching'], ['heat', 'Cross stitch'], ['best', 'Best chain']];
   const buttons = names.map(([id, name]) => h('button', { class: 'tab', role: 'tab', 'data-tab': id, 'aria-selected': id === 'lines' ? 'true' : 'false', disabled: id === 'best' && p.bestChain < 2, onclick: () => pick(id) }, name));
   const pick = (id: Tab): void => {
     tab = id;
@@ -151,7 +180,7 @@ function replayView(app: App, w: World): { el: HTMLElement; frame: (dt: number) 
     live.hidden = id !== 'best';
     if (id === 'best') startReplay();
     else show = load = null;
-    setText(caption, id === 'lines' ? 'Bright lines hit something. Dashed lines missed.' : id === 'heat' ? 'Brighter means more kills there.' : 'Loading replay');
+    setText(caption, id === 'lines' ? 'Bold stitches caught something. Thin ones missed.' : id === 'heat' ? 'Bigger crosses mean more buttons caught there.' : 'Loading replay');
   };
 
   /** Re-run the recorded dashes up to just before the best chain, then play it back at normal speed. */
@@ -207,7 +236,7 @@ export function versusResults(w: World, again: Make): Make {
     const el = h('main', { class: 'screen center', 'aria-label': 'Versus results' }, h('div', { class: 'card wide' },
       h('h1', {}, won),
       h('table', { class: 'duel' }, h('thead', {}, h('tr', {}, h('th', { class: 'p1' }, 'Player 1'), h('th', {}, ''), h('th', { class: 'p2' }, 'Player 2'))),
-        h('tbody', {}, row('Points', (p) => p.raw), row('Kills', (p) => p.kills), row('Best chain', (p) => p.bestChain), row('Tags', (p) => p.tags), row('Falls', (p) => p.deaths))),
+        h('tbody', {}, row('Points', (p) => p.raw), row('Stitched down', (p) => p.kills), row('Best chain', (p) => p.bestChain), row('Tags', (p) => p.tags), row('Broken needles', (p) => p.deaths))),
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', 'data-first': true, 'data-act': 'again', onclick: () => app.replace(again) }, 'Play again'),
         h('button', { class: 'btn', 'data-nav': 'back', onclick: () => app.goHome() }, 'Menu'),

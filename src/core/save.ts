@@ -59,7 +59,7 @@ export const defaultSettings = (): Settings => ({
 
 export const newSave = (): SaveData => ({
   version: SAVE_VERSION,
-  profile: { name: 'Spark', color: 'glacier', style: 'beam' },
+  profile: { name: 'Needle', color: 'glacier', style: 'beam' },
   settings: defaultSettings(),
   tutorialDone: false,
   stats: { bestScore: 0, bestChain: 0, bestMulti: 0, kills: 0, runs: 0, dashes: 0, slices: 0, medals: { bronze: 0, silver: 0, gold: 0, unbroken: 0 } },
@@ -80,7 +80,7 @@ const num = (v: unknown, d: number, lo = 0, hi = 1e12): number => (typeof v === 
 const whole = (v: unknown, d = 0, hi = 1e12): number => Math.floor(num(v, d, 0, hi));
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
 const medal = (v: unknown): Medal => (MEDALS.includes(v as Medal) ? (v as Medal) : 'none');
-export const cleanName = (v: unknown): string => (typeof v === 'string' ? v.replace(/[\p{C}<>]/gu, '').trim().slice(0, 16) : '') || 'Spark';
+export const cleanName = (v: unknown): string => (typeof v === 'string' ? v.replace(/[\p{C}<>]/gu, '').trim().slice(0, 16) : '') || 'Needle';
 
 /** Each migration turns version N into N + 1. Never edit an old one; add a new one. */
 const MIGRATIONS: Record<number, (o: Obj) => Obj> = {

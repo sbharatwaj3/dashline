@@ -81,14 +81,14 @@ export const settingsScreen: Make = (app) => {
 
   const scr = page(app, 'settings', 'Settings', null,
     h('div', { class: 'cols' },
-      h('section', {}, h('h2', {}, 'Sound'), slider('Sound effects', 'sound', 'Dashes, slices and menus'), slider('Music', 'music', 'The track builds with your chain'),
+      h('section', {}, h('h2', {}, 'Sound'), slider('Sound effects', 'sound', 'Dashes, stitches and menus'), slider('Music', 'music', 'The track builds with your chain'),
         h('h2', {}, 'Play'),
-        h('div', { class: 'setting' }, h('span', {}, 'Aim assist', h('small', {}, 'Light nudges your line onto a close target')), assist),
-        slider('Bullet time', 'bullet', 'How slow time gets after a slice. 0% turns it off'),
+        h('div', { class: 'setting' }, h('span', {}, 'Aim assist', h('small', {}, 'Light nudges your line onto a close target. It helps more on keys')), assist),
+        slider('Bullet time', 'bullet', 'How slow time gets after a stitch. 0% turns it off'),
         toggle('Ghost of your best daily run', 'ghost', 'A faint ring shows where you were')),
       h('section', {}, h('h2', {}, 'Comfort'),
-        toggle('Screen shake', 'shake', 'Small shake on every slice'), toggle('Reduced motion', 'reducedMotion', 'Fewer shards, no shake, still menus'),
-        toggle('High contrast', 'contrast', 'Black floor, white edges, no glow'), toggle('Color-blind friendly', 'colorBlind', 'Safer colors. Every enemy also has its own shape')),
+        toggle('Screen shake', 'shake', 'Small shake on every stitch'), toggle('Reduced motion', 'reducedMotion', 'Fewer snips, no shake, still menus'),
+        toggle('High contrast', 'contrast', 'Black felt, white edges, no texture'), toggle('Color-blind friendly', 'colorBlind', 'Safer colors. Everything also has its own shape')),
       h('section', {}, h('h2', {}, 'Keys'), keyList, h('button', { class: 'btn ghost', 'data-act': 'keys-default', onclick: () => { set({ keys: structuredClone(DEFAULT_KEYS) }); drawKeys(); } }, 'Use default keys')),
       h('section', {}, h('h2', {}, 'Data'), danger)));
   scr.dispose = () => stop?.();
@@ -98,40 +98,40 @@ export const settingsScreen: Make = (app) => {
 // ---------- Help ----------
 
 const ZOO: [EnemyKind, string, string][] = [
-  ['drifter', 'Drifter', 'Floats toward you. Slice it from any side.'],
-  ['splitter', 'Splitter', 'Has a seam. Breaks into two quick halves.'],
-  ['charger', 'Charger', 'An arrow. Flashes, then rushes down the marked lane.'],
-  ['shield', 'Shield', 'The thick arc blocks you. Dash past, then cut the open back.'],
-  ['turret', 'Turret', 'Stays put and shoots slow orbs. Dash through orbs for points.'],
-  ['magnet', 'Magnet', 'Its rings bend your dash. The dotted line shows the curve.'],
-  ['elite', 'Elite', 'Armored all round except one glowing side, which turns.'],
+  ['drifter', 'Button', 'Rolls toward you. Stitch it from any side.'],
+  ['splitter', 'Popper', 'Has a seam. Comes apart into two quick halves.'],
+  ['charger', 'Pin', 'Flashes, then rushes down the marked lane.'],
+  ['shield', 'Thimble', 'The steel front blocks you. Dash past, then stitch the soft back.'],
+  ['turret', 'Pincushion', 'Stays put and shoots slow beads. Dash through beads for points.'],
+  ['magnet', 'Magnet', 'Its rings bend your dash. The dashed line shows the curve.'],
+  ['elite', 'Buckle', 'Brass all round except one open side, which turns.'],
 ];
 
 export function enemyIcon(app: App, kind: EnemyKind, size = 56): HTMLCanvasElement {
   const cv = h('canvas', { class: 'zoo', width: size * 2, height: size * 2, 'aria-hidden': 'true' });
   const c = cv.getContext('2d');
-  if (c) { c.scale(2, 2); c.translate(size / 2, size / 2); drawEnemy(c, kind, size * 0.33, kind === 'elite' ? -0.7 : -0.35, paletteFor(app.look())[kind], 0.4, null, 2.6); }
+  if (c) { c.scale(2, 2); c.translate(size / 2, size / 2); drawEnemy(c, kind, size * (kind === 'turret' ? 0.29 : 0.33), kind === 'elite' ? -0.7 : -0.35, paletteFor(app.look())[kind], 0.4, null, 2.6); }
   return cv;
 }
 
 export const helpScreen: Make = (app) => page(app, 'help', 'Help', null,
   h('div', { class: 'cols' },
     h('section', {}, h('h2', {}, 'The idea'),
-      h('p', {}, 'You are a spark. Your only move is a dash, and a dash cuts through everything it touches.'),
-      h('p', {}, `Hit something and your dash comes back at once. Miss and you wait ${TUNE.recharge} seconds on the ground while they close in.`),
-      h('p', {}, 'After a slice, time slows for a moment. The ring around your spark shows how long you have to pick the next line. When it empties, you touch the ground and the chain is over.'),
-      h('p', {}, `A touch from an enemy or an orb breaks your needle. You carry ${TUNE.spares} spares, and every ${TUNE.mendChain} in a chain wins one back. When the last one breaks, the run is over.`),
+      h('p', {}, 'You are a needle. Loose buttons are rolling about, and your only move is a dash that stitches down everything it goes through.'),
+      h('p', {}, `Hit something and your dash comes back at once. Miss and you wait ${TUNE.recharge} seconds on the felt while they close in.`),
+      h('p', {}, 'After a stitch, time slows for a moment. The ring around your needle shows how long you have to pick the next line. When it empties, you touch the felt and the chain is over.'),
+      h('p', {}, `A touch from a button or a bead breaks your needle. You carry ${TUNE.spares} spares, and every ${TUNE.mendChain} in a chain wins one back. When the last one breaks, the run is over.`),
       h('button', { class: 'btn primary', 'data-act': 'tutorial', onclick: () => app.go(tutorialRun) }, app.stack.some((x) => x.name === 'game') ? 'Leave this run and replay the tutorial' : 'Replay the tutorial')),
     h('section', {}, h('h2', {}, 'Controls'),
       h('dl', { class: 'controls' },
-        h('div', {}, h('dt', {}, 'Mouse'), h('dd', {}, 'Point and click')),
+        h('div', {}, h('dt', {}, 'Trackpad'), h('dd', {}, `Slide to point, then click or press ${app.save.settings.keys.dash.map(keyLabel).join(' or ')}. No need to press hard or drag`)), h('div', {}, h('dt', {}, 'Mouse'), h('dd', {}, 'Point and click')),
         h('div', {}, h('dt', {}, 'Keyboard'), h('dd', {}, `Arrows or WASD aim, ${app.save.settings.keys.dash.map(keyLabel).join(' or ')} dashes`)),
-        h('div', {}, h('dt', {}, 'Touch'), h('dd', {}, 'Drag from the spark, let go to dash. Drags that start elsewhere work like a thumb stick')),
+        h('div', {}, h('dt', {}, 'Touch'), h('dd', {}, 'Drag from the needle, let go to dash. Drags that start elsewhere work like a thumb stick')),
         h('div', {}, h('dt', {}, 'Gamepad'), h('dd', {}, 'Stick aims, A dashes, Start pauses')),
         h('div', {}, h('dt', {}, 'Pause'), h('dd', {}, `${app.save.settings.keys.pause.map(keyLabel).join(' or ')}, or the Pause button`)))),
     h('section', { class: 'span' }, h('h2', {}, 'Who is who'), h('div', { class: 'zoo-list' }, ...ZOO.map(([k, n, t]) => h('div', { class: 'zoo-item' }, enemyIcon(app, k), h('div', {}, h('b', {}, n), h('p', {}, t)))))),
     h('section', {}, h('h2', {}, 'Scoring'),
-      h('p', {}, 'Each slice is multiplied by your chain, from x1 up to x5 at a 40 chain. Several slices in one dash add more. So do slices made during bullet time, and last-instant saves marked CLOSE.'),
+      h('p', {}, 'Each stitch is multiplied by your chain, from x1 up to x5 at a 40 chain. Several in one dash add more. So do stitches made during bullet time, and last-instant saves marked Close.'),
       h('p', {}, 'Scores run from 0 to 1,000,000. The last stretch is the hardest.')),
     h('section', {}, h('h2', {}, 'Medals'),
       h('div', { class: 'medal-list' }, ...MEDALS.filter((m): m is Exclude<Medal, 'none'> => m !== 'none').map((m) => h('div', {}, medalIcon(m), h('b', {}, MEDAL_NAME[m]), h('span', {}, m === 'unbroken' ? `${num(MEDAL_SCORE[m])}, a ${UNBROKEN_CHAIN}+ chain, no broken needles` : `${num(MEDAL_SCORE[m])} or more`)))))));
@@ -142,7 +142,7 @@ export const statsScreen: Make = (app) => {
   const s = app.save, t = s.stats;
   const tile = (k: string, v: string): HTMLElement => h('div', { class: 'tile' }, h('b', {}, v), h('span', {}, k));
   return page(app, 'stats', 'Stats', null,
-    h('div', { class: 'tiles' }, tile('Best score', num(t.bestScore)), tile('Best chain', num(t.bestChain)), tile('Kills', num(t.kills)), tile('Most in one dash', num(t.bestMulti)),
+    h('div', { class: 'tiles' }, tile('Best score', num(t.bestScore)), tile('Best chain', num(t.bestChain)), tile('Stitched down', num(t.kills)), tile('Most in one dash', num(t.bestMulti)),
       tile('Day streak', num(liveStreak(s.streak, app.today))), tile('Best streak', num(s.streak.best)), tile('Campaign', `${stagesCleared(s)} / ${STAGES.length}`), tile('Runs', num(t.runs))),
     h('section', {}, h('h2', {}, 'Daily medals'), h('div', { class: 'medal-row' }, ...(['bronze', 'silver', 'gold', 'unbroken'] as const).map((m) => h('div', { 'data-medal': m }, medalIcon(m), h('b', {}, num(t.medals[m])), h('span', {}, MEDAL_NAME[m]))))),
     h('section', {}, h('h2', {}, 'Recent runs'),
@@ -162,18 +162,23 @@ export const profileScreen: Make = (app) => {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, 1040, 260);
     c.scale(2, 2);
-    c.globalCompositeOperation = 'lighter';
     const pts = [[30, 105], [150, 30], [260, 95], [380, 28], [486, 72]];
     for (let i = 0; i < 4; i++) {
       const line: number[] = [];
       for (let j = 0; j <= 16; j++) line.push(pts[i][0] + ((pts[i + 1][0] - pts[i][0]) * j) / 16, pts[i][1] + ((pts[i + 1][1] - pts[i][1]) * j) / 16);
       strokeTrail(c, line, colorHex(p.color), p.style, 0.45 + i * 0.18, true, i * 8);
     }
-    c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
     c.fillStyle = '#fff';
+    c.strokeStyle = '#3a0c22';
+    c.lineWidth = 3;
     c.beginPath();
-    c.arc(486, 72, 11, 0, 7);
+    c.moveTo(512, 84);
+    c.quadraticCurveTo(486, 66, 466, 62);
+    c.quadraticCurveTo(462, 70, 466, 74);
+    c.quadraticCurveTo(486, 82, 512, 84);
+    c.closePath();
+    c.stroke();
     c.fill();
   };
   const set = (p: Partial<typeof app.save.profile>): void => { app.update({ ...app.save, profile: { ...app.save.profile, ...p } }); app.applySettings(); mark(); draw(); };
@@ -190,6 +195,6 @@ export const profileScreen: Make = (app) => {
     preview,
     h('div', { class: 'cols' },
       h('section', {}, h('h2', {}, h('label', { for: 'name' }, 'Name')), name, h('p', { class: 'note' }, 'Changes save by themselves, on this device only.')),
-      h('section', {}, h('h2', {}, 'Trail color'), h('div', { class: 'swatches' }, ...colors)),
-      h('section', { class: 'span' }, h('h2', {}, 'Trail shape'), h('div', { class: 'swatches' }, ...styles))));
+      h('section', {}, h('h2', {}, 'Thread'), h('div', { class: 'swatches' }, ...colors)),
+      h('section', { class: 'span' }, h('h2', {}, 'Stitch'), h('div', { class: 'swatches' }, ...styles))));
 };

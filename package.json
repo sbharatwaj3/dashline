@@ -24,8 +24,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@fontsource/barlow": "^6.0.2",
-    "@fontsource/kanit": "^6.0.2",
+    "@fontsource/chango": "^6.0.0",
+    "@fontsource/grandstander": "^6.0.2",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "fast-check": "^5.0.1",

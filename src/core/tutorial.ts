@@ -6,17 +6,17 @@ export type Device = 'mouse' | 'keys' | 'touch' | 'pad';
 export interface TutorialStep { id: 'dash' | 'refund' | 'bullet' | 'multi'; title: string; need: number; text: (d: Device) => string }
 
 const HOW: Record<Device, string> = {
-  mouse: 'Point with the mouse and click to dash.',
+  mouse: 'Point with the mouse or trackpad. Click, or press Space, to dash.',
   keys: 'Aim with the arrow keys or WASD. Press Space to dash.',
-  touch: 'Drag from the spark, then let go to dash.',
+  touch: 'Drag from the needle, then let go to dash.',
   pad: 'Aim with the stick. Press A to dash.',
 };
 
 export const TUTORIAL: readonly TutorialStep[] = [
   { id: 'dash', title: 'Dash', need: 2, text: (d) => `${HOW[d]} Try it twice.` },
-  { id: 'refund', title: 'Chain a refund', need: 3, text: () => 'Dash through an enemy and your dash comes straight back. Slice 3 in a row without a miss.' },
-  { id: 'bullet', title: 'Use bullet time', need: 2, text: () => 'After a slice, time slows for a moment. Dash into the next enemy before the ring runs out. Do it twice.' },
-  { id: 'multi', title: 'Get a multi-kill', need: 1, text: () => 'Enemies in a line are a gift. Slice at least 2 with one dash.' },
+  { id: 'refund', title: 'Chain a refund', need: 3, text: () => 'Dash through a button to stitch it down. Your dash comes straight back. Stitch 3 in a row without a miss.' },
+  { id: 'bullet', title: 'Use bullet time', need: 2, text: () => 'After a stitch, time slows for a moment. Dash into the next button before the ring runs out. Do it twice.' },
+  { id: 'multi', title: 'Get a multi-kill', need: 1, text: () => 'Buttons in a line are a gift. Stitch at least 2 with one dash.' },
 ];
 
 export interface TutorialState { step: number; count: number; wait: number; done: boolean }

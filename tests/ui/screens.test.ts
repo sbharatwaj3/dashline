@@ -43,8 +43,8 @@ const MENUS = ['daily', 'campaign', 'endless', 'weekly', 'bossrush', 'versus', '
 describe('title', () => {
   it('has one Play button, the how-to line and a way to every mode', () => {
     open(veteran());
-    expect(app.top.el.querySelectorAll('.btn.primary')).toHaveLength(1);
-    expect(app.top.el.textContent).toContain('Aim, dash, slice, keep the chain.');
+    expect(app.top.el.querySelectorAll('[data-act="play"]')).toHaveLength(1);
+    expect(app.top.el.textContent).toContain('Aim, dash, stitch, keep the chain.');
     for (const m of MENUS) expect($(`[data-go="${m}"]`)).toBeTruthy();
     expect($('[data-nav="help"]')).toBeTruthy();
   });
@@ -63,7 +63,7 @@ describe('title', () => {
     let s = veteran();
     for (let i = 0; i < 3; i++) s = useTry(s, '2027-01-17');
     open(s);
-    expect($('[data-act="play"]').textContent).toContain('Endless');
+    expect($('.go').textContent).toContain('Endless');
     click('[data-act="play"]');
     expect(app.top.session!().world.cfg.mode).toBe('endless');
   });
@@ -199,7 +199,7 @@ describe('results', () => {
     finishRun();
     expect(app.top.name).toBe('results');
     for (const q of ['.medal', '.label', '[data-act="again"]', '[data-act="menu"]', '[data-act="share"]', '[data-tab="lines"]', '[data-tab="heat"]', '[data-tab="best"]']) expect($(q)).toBeTruthy();
-    for (const t of ['Best chain', 'Kills', 'Multi-kills']) expect(app.top.el.textContent).toContain(t);
+    for (const t of ['Best chain', 'Stitched down', 'Doubles or more']) expect(app.top.el.textContent).toContain(t);
     frames(120);
     const s = stored();
     expect($('.big-score').textContent).toBe(s.stats.bestScore.toLocaleString('en-US'));
@@ -356,7 +356,7 @@ describe('profile, stats and settings', () => {
     click('[data-color="firefly"]');
     open();
     expect(app.save.profile).toMatchObject({ name: 'Nova', color: 'firefly' });
-    expect(document.documentElement.style.getPropertyValue('--trail')).toBe('#c8ff5a');
+    expect(document.documentElement.style.getPropertyValue('--trail')).toBe('#d3f25b');
   });
   it('trails you have not earned are locked', () => {
     open(veteran());

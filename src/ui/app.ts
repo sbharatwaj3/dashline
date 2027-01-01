@@ -183,6 +183,7 @@ export class App {
 
   frame(dt: number): void {
     const t = this.top;
+    if (t.name !== 'title') this.renderer.lens = null;
     this.pollPad();
     if (t.ownsCanvas) this.backdrop = null;
     else if (this.stack.some((s) => s.ownsCanvas)) { /* a paused run stays visible underneath */ }
@@ -201,7 +202,8 @@ export class App {
       const bot = makeBot(SKILLED, this.randomSeed());
       this.renderer.topInset = this.renderer.bottomInset = 0;
       this.backdrop = new Session({ cfg, renderer: this.renderer, audio: this.audio, input: null, assist: 'off', ambient: true, driver: (w) => [botInput(bot, w)] });
-      if (calm) for (let i = 0; i < 400; i++) this.backdrop.tick();
+      // Start with a few seconds of work already done, so the hoop is never empty.
+      for (let i = 0; i < 500; i++) this.backdrop.tick();
     }
     this.backdrop.paused = calm;
     this.backdrop.frame(dt);

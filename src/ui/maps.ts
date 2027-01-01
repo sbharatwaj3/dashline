@@ -1,5 +1,5 @@
 import type { World } from '../core/types.ts';
-import { paletteFor, type Look } from '../render/look.ts';
+import { CREAM, FELT, INK, paletteFor, type Look } from '../render/look.ts';
 import { hexA, strokeTrail } from '../render/renderer.ts';
 
 /** Fit the arena into a small canvas and draw its floor and walls. Returns null without a 2D context. */
@@ -14,10 +14,10 @@ function floor(cv: HTMLCanvasElement, w: World, look: Look): CanvasRenderingCont
   const k = cv.width / a.w;
   c.setTransform(k, 0, 0, k, 0, 0);
   const pal = paletteFor(look);
-  c.fillStyle = look.contrast ? '#000' : '#0b1138';
+  c.fillStyle = look.contrast ? '#000' : FELT;
   c.fillRect(0, 0, a.w, a.h);
-  c.strokeStyle = pal.wall;
-  c.fillStyle = '#1d2a73';
+  c.strokeStyle = look.contrast ? '#fff' : INK;
+  c.fillStyle = look.contrast ? '#2b3a86' : pal.wall;
   c.lineWidth = 4;
   for (const r of a.walls) { c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, 7); c.fill(); c.stroke(); }
   c.strokeStyle = pal.pad;
@@ -34,15 +34,14 @@ export function drawLines(cv: HTMLCanvasElement, w: World, look: Look, part = 1)
   // Long runs fade their older lines so the map stays readable.
   const from = Math.max(0, n - 400);
   c.lineCap = c.lineJoin = 'round';
-  c.globalCompositeOperation = look.contrast ? 'source-over' : 'lighter';
   for (let i = from; i < n; i++) {
     const l = w.lines[i];
     const hit = l.kills > 0;
     const age = 0.3 + (0.7 * (i - from + 1)) / (n - from);
-    if (hit) strokeTrail(c, l.pts, l.player ? '#ffc857' : look.trail, 'beam', 0.35 + 0.35 * age, l.kills > 1);
+    if (hit) strokeTrail(c, l.pts, l.player ? '#ffc857' : look.trail, look.style, 0.3 + 0.4 * age, true, i);
     else {
       c.globalAlpha = 0.5 * age;
-      c.strokeStyle = '#8a94c8';
+      c.strokeStyle = '#f2b8cb';
       c.lineWidth = 2;
       c.setLineDash([8, 8]);
       c.beginPath();
@@ -51,18 +50,20 @@ export function drawLines(cv: HTMLCanvasElement, w: World, look: Look, part = 1)
       c.setLineDash([]);
     }
   }
-  c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
   for (const m of w.marks.slice(0, Math.ceil(w.marks.length * part)).slice(-400)) {
     c.fillStyle = m.kind === 'boss' ? pal.weak : pal[m.kind];
     c.beginPath();
-    c.arc(m.x, m.y, 5, 0, Math.PI * 2);
+    c.arc(m.x, m.y, 10, 0, Math.PI * 2);
     c.fill();
+    c.strokeStyle = INK;
+    c.lineWidth = 2;
+    c.stroke();
   }
   const p = w.players[0];
   if (part >= 1) {
-    c.strokeStyle = '#ffffff';
-    c.lineWidth = 5;
+    c.strokeStyle = CREAM;
+    c.lineWidth = 6;
     c.beginPath();
     c.moveTo(p.x - 11, p.y - 11); c.lineTo(p.x + 11, p.y + 11);
     c.moveTo(p.x + 11, p.y - 11); c.lineTo(p.x - 11, p.y + 11);
@@ -88,11 +89,14 @@ export function drawHeat(cv: HTMLCanvasElement, w: World, look: Look): void {
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const v = grid[y * cols + x] / max;
     if (v < 0.04) continue;
-    // Slanted cells, sized and lit by heat.
-    const s = size * (0.25 + 0.68 * v), cx = (x + 0.5) * size, cy = (y + 0.5) * size, k = s * 0.18;
-    c.fillStyle = v > 0.86 ? '#ffffff' : hexA(look.trail, 0.15 + v * 0.8);
+    // Cross stitches, bigger and brighter where more was caught.
+    const s = size * (0.14 + 0.26 * v), cx = (x + 0.5) * size, cy = (y + 0.5) * size;
+    c.strokeStyle = v > 0.86 ? '#ffffff' : hexA(look.trail, 0.2 + v * 0.8);
+    c.lineWidth = 3 + 6 * v;
+    c.lineCap = 'round';
     c.beginPath();
-    c.moveTo(cx - s / 2 + k, cy - s / 2); c.lineTo(cx + s / 2 + k, cy - s / 2); c.lineTo(cx + s / 2 - k, cy + s / 2); c.lineTo(cx - s / 2 - k, cy + s / 2);
-    c.fill();
+    c.moveTo(cx - s, cy - s); c.lineTo(cx + s, cy + s);
+    c.moveTo(cx + s, cy - s); c.lineTo(cx - s, cy + s);
+    c.stroke();
   }
 }

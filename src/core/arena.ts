@@ -6,11 +6,11 @@ export const LAYOUTS = ['open', 'pillars', 'gates', 'lanes', 'corners', 'islands
 export type Layout = (typeof LAYOUTS)[number];
 
 export const TWIST_INFO: Record<Twist, { name: string; tip: string }> = {
-  none: { name: 'Clear field', tip: 'No tricks. Just you and the chain.' },
-  shrink: { name: 'Closing walls', tip: 'The arena shrinks as the run goes on.' },
-  pads: { name: 'Bounce pads', tip: 'Dash into a pad to bounce and fly further.' },
-  dark: { name: 'Lights out', tip: 'Only your trail lights the arena.' },
-  drift: { name: 'Low gravity', tip: 'You keep gliding after every dash.' },
+  none: { name: 'Plain felt', tip: 'No tricks. Just you and the chain.' },
+  shrink: { name: 'Tightening hoop', tip: 'The hoop closes in as the run goes on.' },
+  pads: { name: 'Elastic', tip: 'Dash into a coil of elastic to bounce and fly further.' },
+  dark: { name: 'Lights out', tip: 'Only your thread lights the felt.' },
+  drift: { name: 'Silk', tip: 'You keep gliding after every dash.' },
 };
 
 const box = (cx: number, cy: number, w: number, h: number): Rect => ({ x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w: Math.round(w), h: Math.round(h) });

@@ -3,8 +3,8 @@ import { BOSSES, isAngry } from '../core/bosses.ts';
 import { tracePath } from '../core/dash.ts';
 import { clamp, lerp, TAU } from '../core/geom.ts';
 import { multiplier } from '../core/scoring.ts';
-import type { Boss, GameEvent, World } from '../core/types.ts';
-import { DEFAULT_LOOK, paletteFor, type Look, type Palette, type TrailStyle } from './look.ts';
+import type { Boss, EnemyKind, GameEvent, World } from '../core/types.ts';
+import { CREAM, DEFAULT_LOOK, FELT, FELT_DEEP, INK, MAT, paletteFor, type Look, type Palette, type TrailStyle } from './look.ts';
 import { drawEnemy } from './shapes.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -16,7 +16,7 @@ interface Floater { x: number; y: number; t: number; max: number; text: string; 
 export interface Aim { angle: number; show: boolean }
 export interface DrawOptions {
   aims?: readonly Aim[];
-  /** Ghost spark of a past run. */
+  /** Ghost needle of a past run. */
   ghost?: { x: number; y: number } | null;
   alpha?: number;
   /** Hide numbers and aim lines (title screen). */
@@ -24,6 +24,8 @@ export interface DrawOptions {
 }
 
 const TRAIL_LIFE = 2.6;
+const FONT = 'Chango, Impact, sans-serif';
+const WOOD_EDGE = '#8a5a2c';
 const MAX_SHARDS = 420;
 export const P2_COLOR = '#ffc857';
 
@@ -52,6 +54,9 @@ export class Renderer {
   private sprites = new Map<string, HTMLCanvasElement>();
   private dark: HTMLCanvasElement | null = null;
   private edge: { key: string; cv: HTMLCanvasElement } | null = null;
+  /** Everything stitched down so far this run: it stays in the felt. */
+  private sewn: HTMLCanvasElement | null = null;
+  private facing = [0, 0];
   private floor: { key: string; cv: HTMLCanvasElement } | null = null;
   /** Lowered automatically when frames run long. */
   private quality = 1;
@@ -60,6 +65,8 @@ export class Renderer {
   topInset = 0;
   /** Room kept for a panel at the bottom, in CSS pixels. */
   bottomInset = 0;
+  /** Show the middle of the arena inside this circle on screen (the title's hoop). */
+  lens: { x: number; y: number; r: number } | null = null;
   /** Always show the whole arena, however small (replay windows). */
   fitAll = false;
 
@@ -81,6 +88,7 @@ export class Renderer {
     this.rings = [];
     this.floaters = [];
     this.padHit = [];
+    this.sewn?.getContext('2d')?.clearRect(0, 0, this.sewn.width, this.sewn.height);
     this.shake = this.heat = this.slow = 0;
     this.camX = -1;
   }
@@ -136,7 +144,8 @@ export class Renderer {
           this.chainPop = 1;
           const t = this.lastTrail(e.player);
           if (t) t.hot = true;
-          const note = e.close ? 'CLOSE! ' : '';
+          this.sew(e.x, e.y, e.kind, w);
+          const note = e.close ? 'Close! ' : '';
           this.float(e.x, e.y - 24, `${note}+${e.points.toLocaleString('en-US')}`, e.close ? '#ffffff' : color, e.close ? 21 : 16);
           break;
         }
@@ -150,7 +159,7 @@ export class Renderer {
         case 'bossRound':
           this.burst(e.x, e.y, this.pal.boss, calm ? 8 : 30, 560, 0, TAU, 14);
           this.ring(e.x, e.y, 50, 300, this.pal.boss, 0.7, 9);
-          this.float(e.x, e.y - 90, `ROUND ${e.round + 1}`, '#ffffff', 30);
+          this.float(e.x, e.y - 90, `Round ${e.round + 1}`, '#ffffff', 30);
           this.bump(14);
           break;
         case 'bossDead':
@@ -164,12 +173,12 @@ export class Renderer {
           this.float(e.x, e.y - 18, `+${e.points}`, this.pal.orb, 15);
           break;
         case 'multi':
-          this.float(e.x, e.y - 48, `${e.n} IN ONE`, '#ffffff', 22 + Math.min(14, e.n * 2));
+          this.float(e.x, e.y - 48, `${e.n} in one!`, '#ffffff', 22 + Math.min(14, e.n * 2));
           break;
         case 'block':
-          this.burst(e.x, e.y, '#cfe4ff', 10, 360, 0, TAU, 5);
+          this.burst(e.x, e.y, '#eef2f6', 10, 360, 0, TAU, 5);
           this.ring(e.x, e.y, 6, 46, this.pal.shield, 0.28, 6);
-          this.float(e.x, e.y - 30, 'BLOCKED', this.pal.shield, 16);
+          this.float(e.x, e.y - 30, 'Blocked', this.pal.shield, 16);
           this.bump(6);
           break;
         case 'pad':
@@ -180,12 +189,12 @@ export class Renderer {
         case 'land': {
           const t = this.lastTrail(e.player);
           const p = w.players[e.player];
-          if (t) { t.live = false; t.pts.push(p.x, p.y); }
-          this.ring(p.x, p.y, 8, e.hit ? 42 : 26, e.hit ? this.trailColor(e.player) : '#8a94c8', 0.3, 3);
+          if (t) { t.live = false; t.pts.push(p.x, p.y); if (e.hit) this.bake(t, w); }
+          this.ring(p.x, p.y, 8, e.hit ? 42 : 26, e.hit ? this.trailColor(e.player) : CREAM, 0.3, 3);
           break;
         }
         case 'grounded':
-          if (e.chain >= 5) { const p = w.players[e.player]; this.float(p.x, p.y - 52, `GROUNDED AT ${e.chain}`, '#aab4e6', 16); }
+          if (e.chain >= 5) { const p = w.players[e.player]; this.float(p.x, p.y - 52, `Thread cut at ${e.chain}`, CREAM, 16); }
           break;
         case 'ready': {
           const p = w.players[e.player];
@@ -195,18 +204,18 @@ export class Renderer {
         case 'mended': {
           const p = w.players[e.player];
           this.ring(p.x, p.y, 12, 120, '#ffffff', 0.7, 6);
-          this.float(p.x, p.y - 64, 'SPARE WON BACK', '#ffffff', 20);
+          this.float(p.x, p.y - 64, 'Spare won back', '#ffffff', 20);
           break;
         }
         case 'torn':
           this.ring(e.x, e.y, 20, 290, '#ffffff', 0.6, 10);
           this.burst(e.x, e.y, '#ffffff', calm ? 8 : 24, 500, 0, TAU, 8);
-          if (!w.cfg.invincible) this.float(e.x, e.y - 50, w.players[0].spare ? `${w.players[0].spare} SPARE LEFT` : 'LAST NEEDLE', '#ffffff', 26);
+          if (!w.cfg.invincible) this.float(e.x, e.y - 50, w.players[0].spare ? `${w.players[0].spare} spare left` : 'Last needle!', '#ffffff', 26);
           this.bump(16);
           break;
         case 'tag':
           this.ring(e.x, e.y, 14, 120, this.trailColor(e.player), 0.5, 8);
-          this.float(e.x, e.y - 30, 'TAGGED', this.trailColor(e.player), 24);
+          this.float(e.x, e.y - 30, 'Tagged', this.trailColor(e.player), 24);
           this.bump(12);
           break;
         case 'death':
@@ -221,6 +230,53 @@ export class Renderer {
           break;
       }
     }
+  }
+
+  /** The felt's own canvas of finished work, in arena units. Older work slowly fades so long runs stay readable. */
+  private work(w: World, fade: number): Ctx | null {
+    const a = w.cfg.arena;
+    if (this.look.contrast) return null;
+    if (!this.sewn || this.sewn.width !== a.w || this.sewn.height !== a.h) { this.sewn = document.createElement('canvas'); this.sewn.width = a.w; this.sewn.height = a.h; }
+    const c = this.sewn.getContext('2d');
+    if (!c) return null;
+    c.globalCompositeOperation = 'destination-out';
+    c.globalAlpha = fade;
+    c.fillRect(0, 0, a.w, a.h);
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+    return c;
+  }
+  private bake(t: Trail, w: World): void {
+    const c = this.work(w, 0);
+    if (!c) return;
+    c.lineCap = c.lineJoin = 'round';
+    strokeTrail(c, t.pts, t.color, t.style, 1, false, t.seed, 0.34);
+    c.globalAlpha = 1;
+  }
+  /** A button that was caught stays sewn to the felt, flat and quiet, with a cross of thread. */
+  private sew(x: number, y: number, kind: EnemyKind, w: World): void {
+    const c = this.work(w, 0.02);
+    if (!c) return;
+    const r = RADIUS[kind] * 0.8;
+    c.save();
+    c.translate(x, y);
+    c.globalAlpha = 0.75;
+    c.fillStyle = FELT_DEEP;
+    c.strokeStyle = '#5f0e30';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(0, 0, r, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.rotate(w.tick);
+    c.globalAlpha = 0.6;
+    c.strokeStyle = this.look.trail;
+    c.lineWidth = 3;
+    c.lineCap = 'round';
+    c.beginPath();
+    for (const s of [-1, 1]) { c.moveTo(-r * 0.36, -s * r * 0.36); c.lineTo(r * 0.36, s * r * 0.36); }
+    c.stroke();
+    c.restore();
   }
 
   private lastTrail(player: number): Trail | null {
@@ -296,12 +352,6 @@ export class Renderer {
     }
     return s;
   }
-  private blob(c: Ctx, color: string, x: number, y: number, r: number, a: number): void {
-    if (this.look.contrast) return;
-    c.globalAlpha = a;
-    c.drawImage(this.glow(color), x - r, y - r, r * 2, r * 2);
-  }
-
   draw(w: World, o: DrawOptions = {}): void {
     const c = this.ctx;
     if (!c) return;
@@ -313,7 +363,8 @@ export class Renderer {
     // Replay windows zoom in when the walls close.
     const show = this.fitAll ? w.bounds : w.cfg.arena;
     const fit = Math.min(this.vw / (show.w + 36), availH / (show.h + 36));
-    this.scale = this.fitAll ? fit : Math.max(fit, Math.min(0.66, Math.max(this.vw, availH) / 900));
+    const lens = this.lens;
+    this.scale = lens ? (lens.r * 2) / (w.cfg.arena.h + 20) : this.fitAll ? fit : Math.max(fit, Math.min(0.66, Math.max(this.vw, availH) / 900));
     const halfW = this.vw / 2 / this.scale, halfH = availH / 2 / this.scale;
     const px = lerp(p0.px, p0.x, alpha), py = lerp(p0.py, p0.y, alpha);
     const focusX = w.players.length === 2 ? (px + w.players[1].x) / 2 : px;
@@ -321,9 +372,14 @@ export class Renderer {
     const b = w.bounds;
     const tx = this.fitAll ? b.x + b.w / 2 : halfW * 2 >= w.cfg.arena.w + 30 ? w.cfg.arena.w / 2 : clamp(focusX, Math.min(b.x - 26 + halfW, w.cfg.arena.w / 2), Math.max(b.x + b.w + 26 - halfW, w.cfg.arena.w / 2));
     const ty = this.fitAll ? b.y + b.h / 2 : halfH * 2 >= w.cfg.arena.h + 30 ? w.cfg.arena.h / 2 : clamp(focusY, Math.min(b.y - 26 + halfH, w.cfg.arena.h / 2), Math.max(b.y + b.h + 26 - halfH, w.cfg.arena.h / 2));
-    if (this.camX < 0) { this.camX = tx; this.camY = ty; }
-    this.camX += (tx - this.camX) * 0.16;
-    this.camY += (ty - this.camY) * 0.16;
+    if (lens) {
+      this.camX = w.cfg.arena.w / 2 - (lens.x - this.vw / 2) / this.scale;
+      this.camY = w.cfg.arena.h / 2 - (lens.y - (this.vh + this.topInset - this.bottomInset) / 2) / this.scale;
+    } else if (this.camX < 0) { this.camX = tx; this.camY = ty; }
+    if (!lens) {
+      this.camX += (tx - this.camX) * 0.16;
+      this.camY += (ty - this.camY) * 0.16;
+    }
 
     const k = this.scale * this.dpr;
     const sh = this.shake;
@@ -331,11 +387,14 @@ export class Renderer {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
-    c.fillStyle = L.contrast ? '#000000' : '#050822';
+    c.fillStyle = L.contrast ? '#000000' : lens ? FELT : MAT;
     c.fillRect(0, 0, this.canvas.width, this.canvas.height);
     c.setTransform(k, 0, 0, k, (this.vw / 2) * this.dpr - this.camX * k + ox * this.dpr, ((this.vh + this.topInset - this.bottomInset) / 2) * this.dpr - this.camY * k + oy * this.dpr);
 
+    if (!L.contrast && !lens) this.drawMat(c);
     this.drawFloor(c, w, k);
+    if (this.sewn && !L.contrast) c.drawImage(this.sewn, 0, 0);
+    if (!lens) this.drawHoop(c, w);
     if (!o.ambient) this.drawChain(c, w);
     this.drawPads(c, w);
     this.drawTrails(c);
@@ -348,21 +407,15 @@ export class Renderer {
       this.drawActors(c, w, alpha);
       this.drawDarkness(c, w, px, py);
       // Glints so nothing in the dark is unfair.
-      c.globalCompositeOperation = 'lighter';
-      for (const e of w.enemies) this.blob(c, this.pal[e.kind], lerp(e.px, e.x, alpha), lerp(e.py, e.y, alpha), e.r * 1.5, L.contrast ? 1 : 0.5);
-      c.globalCompositeOperation = 'source-over';
-      c.globalAlpha = 1;
-      for (const e of w.enemies) { c.fillStyle = this.pal[e.kind]; c.globalAlpha = 0.9; c.beginPath(); c.arc(lerp(e.px, e.x, alpha), lerp(e.py, e.y, alpha), 3.2, 0, TAU); c.fill(); }
+      for (const e of w.enemies) { c.fillStyle = this.pal[e.kind]; c.globalAlpha = 0.9; c.beginPath(); c.arc(lerp(e.px, e.x, alpha), lerp(e.py, e.y, alpha), 5, 0, TAU); c.fill(); }
     }
     this.drawShards(c);
 
     if (this.slow > 0.02) {
-      // Bullet time: cool the world down, keep the spark hot.
-      c.globalAlpha = this.slow * (L.contrast ? 0.15 : 0.3);
-      c.fillStyle = '#1a2a8c';
-      c.globalCompositeOperation = L.contrast ? 'source-over' : 'overlay';
+      // Bullet time: dim the cloth, keep the needle bright.
+      c.globalAlpha = this.slow * (L.contrast ? 0.15 : 0.2);
+      c.fillStyle = L.contrast ? '#1a2a8c' : '#2a0620';
       c.fillRect(b.x, b.y, b.w, b.h);
-      c.globalCompositeOperation = 'source-over';
       c.globalAlpha = 1;
     }
 
@@ -377,8 +430,19 @@ export class Renderer {
     if (this.heat > 0.02) this.drawEdge(c);
   }
 
+  /** The cutting mat the hoop lies on. */
+  private drawMat(c: Ctx): void {
+    const hw = this.vw / 2 / this.scale + 40, hh = (this.vh + Math.abs(this.topInset - this.bottomInset)) / 2 / this.scale + 40, g = 40;
+    c.strokeStyle = 'rgba(190,240,225,0.16)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    for (let x = Math.floor((this.camX - hw) / g) * g; x < this.camX + hw; x += g) { c.moveTo(x, this.camY - hh); c.lineTo(x, this.camY + hh); }
+    for (let y = Math.floor((this.camY - hh) / g) * g; y < this.camY + hh; y += g) { c.moveTo(this.camX - hw, y); c.lineTo(this.camX + hw, y); }
+    c.stroke();
+  }
+
   private drawFloor(c: Ctx, w: World, k: number): void {
-    const a = w.cfg.arena, b = w.bounds, L = this.look;
+    const a = w.cfg.arena, L = this.look;
     const key = `${a.layout}${a.w}${a.walls.length}${a.walls[0]?.x}${L.contrast}${Math.min(2, Math.max(0.5, k)).toFixed(1)}`;
     if (this.floor?.key !== key) {
       const q = Math.min(1.4, Math.max(0.6, k));
@@ -388,56 +452,61 @@ export class Renderer {
       const f = cv.getContext('2d');
       if (f) {
         f.scale(q, q);
-        if (L.contrast) { f.fillStyle = '#04061a'; f.fillRect(0, 0, a.w, a.h); }
-        else {
-          const g = f.createRadialGradient(a.w / 2, a.h / 2, 60, a.w / 2, a.h / 2, 720);
-          g.addColorStop(0, '#131c52');
-          g.addColorStop(1, '#090e30');
-          f.fillStyle = g;
-          f.fillRect(0, 0, a.w, a.h);
-        }
-        // Small slanted ticks instead of a grid: they read as speed, not as a spreadsheet.
-        f.strokeStyle = L.contrast ? 'rgba(255,255,255,0.10)' : 'rgba(120,145,255,0.13)';
-        f.lineWidth = 2;
-        f.beginPath();
-        for (let y = 50; y < a.h; y += 50) for (let x = (y / 50) % 2 ? 25 : 50; x < a.w; x += 50) { f.moveTo(x - 4, y + 4); f.lineTo(x + 4, y - 4); }
-        f.stroke();
+        f.fillStyle = L.contrast ? '#0a0208' : FELT;
+        f.fillRect(0, 0, a.w, a.h);
+        if (!L.contrast) drawFibres(f, a.w, a.h);
+        // Wooden rulers, with their marks.
         for (const r of a.walls) {
-          f.fillStyle = L.contrast ? '#2b3a86' : '#1d2a73';
-          f.strokeStyle = L.contrast ? '#ffffff' : this.pal.wall;
+          if (!L.contrast) { f.fillStyle = 'rgba(58,12,34,0.35)'; f.beginPath(); f.roundRect(r.x + 4, r.y + 6, r.w, r.h, 7); f.fill(); }
+          f.fillStyle = L.contrast ? '#2b3a86' : this.pal.wall;
+          f.strokeStyle = L.contrast ? '#ffffff' : INK;
           f.lineWidth = 3;
           f.beginPath();
           f.roundRect(r.x, r.y, r.w, r.h, 7);
           f.fill();
           f.stroke();
-          f.save();
-          f.clip();
-          f.globalAlpha = 0.25;
+          f.lineWidth = 2;
           f.beginPath();
-          for (let i = -r.h; i < r.w; i += 16) { f.moveTo(r.x + i, r.y + r.h); f.lineTo(r.x + i + r.h, r.y); }
+          const wide = r.w >= r.h, len = wide ? r.w : r.h;
+          for (let i = 12, n = 0; i < len - 8; i += 10, n++) {
+            const m = n % 5 ? 6 : 12;
+            if (wide) { f.moveTo(r.x + i, r.y + 2); f.lineTo(r.x + i, r.y + m); } else { f.moveTo(r.x + 2, r.y + i); f.lineTo(r.x + m, r.y + i); }
+          }
           f.stroke();
-          f.restore();
         }
       }
       this.floor = { key, cv };
     }
     const cv = this.floor.cv;
     if (cv.width) c.drawImage(cv, 0, 0, a.w, a.h);
+  }
+
+  /** The birch hoop around the felt. When the walls close in, the hoop is what moves. */
+  private drawHoop(c: Ctx, w: World): void {
+    const a = w.cfg.arena, b = w.bounds, L = this.look;
     if (b.w < a.w - 0.5) {
-      c.fillStyle = L.contrast ? '#000' : 'rgba(5,8,34,0.93)';
-      c.fillRect(0, 0, a.w, b.y);
-      c.fillRect(0, b.y + b.h, a.w, a.h - b.y - b.h);
-      c.fillRect(0, b.y, b.x, b.h);
-      c.fillRect(b.x + b.w, b.y, a.w - b.x - b.w, b.h);
+      c.fillStyle = L.contrast ? '#000' : MAT;
+      c.fillRect(-20, -20, a.w + 40, b.y + 20);
+      c.fillRect(-20, b.y + b.h, a.w + 40, a.h - b.y - b.h + 20);
+      c.fillRect(-20, b.y, b.x + 20, b.h);
+      c.fillRect(b.x + b.w, b.y, a.w - b.x - b.w + 20, b.h);
     }
-    const closing = a.twists.includes('shrink');
-    c.strokeStyle = closing ? this.pal.drifter : L.contrast ? '#fff' : mix(this.pal.wall, this.look.trail, this.heat);
-    c.globalAlpha = 0.25;
-    c.lineWidth = 10;
-    c.strokeRect(b.x, b.y, b.w, b.h);
-    c.globalAlpha = 1;
-    c.lineWidth = 3;
-    c.strokeRect(b.x, b.y, b.w, b.h);
+    const frame = (o: number, width: number, color: string): void => {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.beginPath();
+      c.roundRect(b.x - o, b.y - o, b.w + o * 2, b.h + o * 2, 10 + o);
+      c.stroke();
+    };
+    if (L.contrast) { frame(1, 4, '#ffffff'); return; }
+    frame(7, 19, INK);
+    frame(7, 14, a.twists.includes('shrink') ? '#ffa02e' : mix(this.pal.wall, '#ffe9a8', this.heat));
+    frame(8.5, 1.5, WOOD_EDGE);
+    // The brass screw that holds it shut.
+    c.fillStyle = '#d99a2b';
+    c.strokeStyle = INK;
+    c.lineWidth = 2.5;
+    for (const [x, y, ww, h] of [[-26, -19, 52, 12], [-7, -25, 14, 24]]) { c.beginPath(); c.roundRect(b.x + b.w / 2 + x, b.y + y, ww, h, 4); c.fill(); c.stroke(); }
   }
 
   /** The chain count lives on the floor, so you never look away to read it. */
@@ -454,13 +523,22 @@ export class Renderer {
     c.translate(x, y);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = `italic 800 ${size}px Kanit, sans-serif`;
-    c.fillStyle = mix('#3a4db8', this.look.trail, 0.25 + this.heat * 0.75);
-    c.globalAlpha = (this.look.contrast ? 0.3 : 0.17) + this.heat * 0.14 + this.chainPop * 0.14;
+    c.font = `${size}px ${FONT}`;
+    c.fillStyle = this.look.contrast ? this.look.trail : FELT_DEEP;
+    c.globalAlpha = this.look.contrast ? 0.3 : 0.6 + this.chainPop * 0.3;
     c.fillText(String(p.chain), 0, 0);
-    c.font = `italic 700 38px Kanit, sans-serif`;
-    c.globalAlpha += 0.16;
-    c.fillText(`x${multiplier(p.chain).toFixed(1)}`, 0, size * 0.46);
+    // An outline in running stitch, brighter as the chain grows.
+    c.strokeStyle = this.look.trail;
+    c.globalAlpha = 0.16 + this.heat * 0.4 + this.chainPop * 0.3;
+    c.lineWidth = 4;
+    c.lineJoin = c.lineCap = 'round';
+    c.setLineDash([13, 11]);
+    c.strokeText(String(p.chain), 0, 0);
+    c.setLineDash([]);
+    c.font = `38px ${FONT}`;
+    c.fillStyle = '#e58aa9';
+    c.globalAlpha = 0.9;
+    c.fillText(`x${multiplier(p.chain).toFixed(1)}`, 0, size * 0.56);
     c.restore();
   }
 
@@ -468,17 +546,19 @@ export class Renderer {
     w.cfg.arena.pads.forEach((p, i) => {
       const hit = this.padHit[i] ?? 0;
       const r = p.r * (1 + hit * 0.28);
-      c.globalCompositeOperation = 'lighter';
-      this.blob(c, this.pal.pad, p.x, p.y, r * 2.3, 0.4 + hit * 0.6);
-      c.globalCompositeOperation = 'source-over';
+      // A coil of elastic.
       c.globalAlpha = 1;
-      c.strokeStyle = this.pal.pad;
-      c.fillStyle = '#0c2a3a';
-      c.lineWidth = 4;
+      c.strokeStyle = this.look.contrast ? '#ffffff' : INK;
+      c.fillStyle = this.pal.pad;
+      c.lineWidth = 3;
       c.beginPath();
       c.arc(p.x, p.y, r, 0, TAU);
       c.fill();
       c.stroke();
+      c.strokeStyle = INK;
+      c.globalAlpha = 0.35;
+      for (const q of [0.82, 0.3]) { c.beginPath(); c.arc(p.x, p.y, r * q, 0, TAU); c.stroke(); }
+      c.globalAlpha = 1;
       // Chevrons pointing out on every side: "you will be thrown".
       c.lineWidth = 3;
       for (let j = 0; j < 4; j++) {
@@ -497,12 +577,10 @@ export class Renderer {
     if (!this.trails.length) return;
     c.lineCap = 'round';
     c.lineJoin = 'round';
-    c.globalCompositeOperation = this.look.contrast ? 'source-over' : 'lighter';
     for (const t of this.trails) {
       const life = 1 - t.t / TRAIL_LIFE;
-      strokeTrail(c, t.pts, t.color, t.style, life, t.hot, t.seed + t.t * 30);
+      strokeTrail(c, t.pts, t.color, t.style, life, t.hot || t.live, t.seed);
     }
-    c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
   }
 
@@ -531,10 +609,13 @@ export class Renderer {
     const e = 1 - (1 - k) ** 3;
     c.globalAlpha = (1 - k) * 0.9;
     c.strokeStyle = r.color;
-    c.lineWidth = r.width * (1 - k) + 0.5;
+    c.lineWidth = r.width * (1 - k) + 1;
+    c.lineCap = 'round';
+    c.setLineDash([11, 10]);
     c.beginPath();
     c.arc(r.x, r.y, Math.max(0.1, lerp(r.from, r.to, e)), 0, TAU);
     c.stroke();
+    c.setLineDash([]);
     c.globalAlpha = 1;
   }
 
@@ -568,10 +649,14 @@ export class Renderer {
         }
       }
     }
-    c.globalCompositeOperation = 'lighter';
-    for (const e of w.enemies) this.blob(c, this.pal[e.kind], lerp(e.px, e.x, alpha), lerp(e.py, e.y, alpha), e.r * 2.5, 0.42);
-    for (const o of w.orbs) this.blob(c, this.pal.turret, lerp(o.px, o.x, alpha), lerp(o.py, o.y, alpha), 26, 0.8);
-    c.globalCompositeOperation = 'source-over';
+    // Soft shadows lift live things off the felt; whatever is sewn down has none.
+    if (!this.look.contrast) {
+      c.fillStyle = 'rgba(58,12,34,0.38)';
+      c.beginPath();
+      for (const e of w.enemies) { const x = lerp(e.px, e.x, alpha) + 4, y = lerp(e.py, e.y, alpha) + 7; c.moveTo(x + e.r, y); c.arc(x, y, e.r * 1.04, 0, TAU); }
+      for (const o of w.orbs) { const x = lerp(o.px, o.x, alpha) + 3, y = lerp(o.py, o.y, alpha) + 5; c.moveTo(x + TUNE.orbR, y); c.arc(x, y, TUNE.orbR, 0, TAU); }
+      c.fill();
+    }
     for (const e of w.enemies) {
       c.save();
       c.translate(lerp(e.px, e.x, alpha), lerp(e.py, e.y, alpha));
@@ -588,10 +673,13 @@ export class Renderer {
       c.beginPath();
       c.arc(x, y, TUNE.orbR, 0, TAU);
       c.fill();
-      c.strokeStyle = '#1a1040';
+      c.strokeStyle = this.pal.charger;
+      c.lineWidth = 3.5;
+      c.stroke();
+      c.strokeStyle = INK;
       c.lineWidth = 2;
       c.beginPath();
-      c.arc(x, y, TUNE.orbR * 0.5, 0, TAU);
+      c.arc(x, y, TUNE.orbR + 2.5, 0, TAU);
       c.stroke();
     }
     if (w.boss) this.drawBoss(c, w.boss, alpha);
@@ -601,9 +689,7 @@ export class Renderer {
     const x = lerp(b.px, b.x, alpha), y = lerp(b.py, b.y, alpha);
     const color = this.pal.boss;
     const grow = b.intro > 0 && b.round === 0 ? clamp(1 - b.intro / 1.4, 0.05, 1) : 1;
-    c.globalCompositeOperation = 'lighter';
-    this.blob(c, color, x, y, b.r * 3 * grow, 0.5);
-    c.globalCompositeOperation = 'source-over';
+    if (!this.look.contrast) { c.fillStyle = 'rgba(58,12,34,0.38)'; c.beginPath(); c.arc(x + 7, y + 12, b.r * 1.02 * grow, 0, TAU); c.fill(); }
     c.save();
     c.translate(x, y);
     c.scale(grow, grow);
@@ -624,37 +710,54 @@ export class Renderer {
     }
     c.rotate(b.angle);
     // Arms out to every weak point.
-    c.strokeStyle = color;
+    c.strokeStyle = CREAM;
     c.lineWidth = 5;
-    c.globalAlpha *= 0.55;
+    c.lineCap = 'round';
+    c.setLineDash([9, 10]);
+    c.globalAlpha *= 0.8;
     c.beginPath();
     b.weak.forEach((p, i) => { if (i >= b.next) { c.moveTo(Math.cos(p.a) * b.r * 0.8, Math.sin(p.a) * b.r * 0.8); c.lineTo(Math.cos(p.a) * (p.d - p.r), Math.sin(p.a) * (p.d - p.r)); } });
     c.stroke();
+    c.setLineDash([]);
     c.globalAlpha = 1;
     const n = BOSSES[b.kind].points;
     const sides = b.kind === 'bulwark' ? 3 : b.kind === 'pinwheel' ? 5 : b.kind === 'lodestone' ? 0 : 8;
-    c.fillStyle = '#120a30';
-    c.lineWidth = 7;
+    c.fillStyle = color;
+    c.strokeStyle = INK;
+    c.lineWidth = 6;
     c.lineJoin = 'round';
-    c.beginPath();
-    if (!sides) c.arc(0, 0, b.r, 0, TAU);
-    else for (let i = 0; i < sides * 2; i++) {
-      const a = (i * Math.PI) / sides;
-      const r = b.kind === 'pinwheel' ? (i % 2 ? b.r * 0.62 : b.r) : i % 2 ? b.r * Math.cos(Math.PI / sides) * 0.98 : b.r;
-      c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
-    }
-    c.closePath();
+    const patch = (k: number): void => {
+      c.beginPath();
+      if (!sides) c.arc(0, 0, b.r * k, 0, TAU);
+      else for (let i = 0; i < sides * 2; i++) {
+        const a = (i * Math.PI) / sides;
+        const r = b.kind === 'pinwheel' ? (i % 2 ? b.r * 0.62 : b.r) : i % 2 ? b.r * Math.cos(Math.PI / sides) * 0.98 : b.r;
+        c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r * k, Math.sin(a) * r * k);
+      }
+      c.closePath();
+    };
+    // A denim patch, top-stitched round the edge.
+    patch(1);
     c.fill();
     c.stroke();
-    c.lineWidth = 3;
-    c.globalAlpha = 0.6;
-    c.beginPath();
-    c.arc(0, 0, b.r * 0.42, 0, TAU);
+    c.strokeStyle = CREAM;
+    c.lineWidth = 2.5;
+    c.setLineDash([7, 6]);
+    patch(0.82);
     c.stroke();
-    c.globalAlpha = 1;
-    c.fillStyle = isAngry(b) ? '#fff' : color;
+    c.setLineDash([]);
+    c.strokeStyle = INK;
+    // Held by a brass button with four holes. They go red when it is angry.
+    c.lineWidth = 3;
+    c.fillStyle = '#ffc93c';
     c.beginPath();
-    c.arc(0, 0, b.r * (0.18 + 0.04 * Math.sin(this.clock * 5)), 0, TAU);
+    c.arc(0, 0, b.r * 0.4, 0, TAU);
+    c.fill();
+    c.stroke();
+    c.fillStyle = isAngry(b) ? '#e0123f' : INK;
+    const hole = b.r * (0.065 + 0.01 * Math.sin(this.clock * 5));
+    c.beginPath();
+    for (let j = 0; j < 4; j++) { const q = (j * TAU) / 4 + Math.PI / 4, hx = Math.cos(q) * b.r * 0.16, hy = Math.sin(q) * b.r * 0.16; c.moveTo(hx + hole, hy); c.arc(hx, hy, hole, 0, TAU); }
     c.fill();
     c.restore();
     // Weak points: the next one burns bright and shows its number; later ones wait dim.
@@ -663,20 +766,26 @@ export class Renderer {
       const wx = x + Math.cos(b.angle + p.a) * p.d * grow, wy = y + Math.sin(b.angle + p.a) * p.d * grow;
       const live = i === b.next && b.intro <= 0;
       if (live) {
-        c.globalCompositeOperation = 'lighter';
-        this.blob(c, this.pal.weak, wx, wy, 62 + Math.sin(this.clock * 8) * 8, 0.95);
-        c.globalCompositeOperation = 'source-over';
+        c.globalAlpha = 0.9;
+        c.strokeStyle = this.pal.weak;
+        c.lineWidth = 4;
+        c.setLineDash([10, 8]);
+        c.lineDashOffset = -this.clock * 40;
+        c.beginPath();
+        c.arc(wx, wy, p.r + 11 + Math.sin(this.clock * 8) * 3, 0, TAU);
+        c.stroke();
+        c.setLineDash([]);
       }
       c.globalAlpha = live ? 1 : 0.6;
-      c.fillStyle = live ? this.pal.weak : '#1b2258';
-      c.strokeStyle = live ? '#ffffff' : '#6b78c4';
+      c.fillStyle = live ? this.pal.weak : FELT_DEEP;
+      c.strokeStyle = live ? INK : '#f2b8cb';
       c.lineWidth = 3;
       c.beginPath();
       c.arc(wx, wy, p.r * (live ? 1 : 0.72), 0, TAU);
       c.fill();
       c.stroke();
-      c.fillStyle = live ? '#1a1240' : '#aab4ee';
-      c.font = `700 ${live ? 22 : 15}px Kanit, sans-serif`;
+      c.fillStyle = live ? INK : CREAM;
+      c.font = `${live ? 21 : 15}px ${FONT}`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillText(String(i + 1), wx, wy + 1);
@@ -694,7 +803,7 @@ export class Renderer {
     d.globalCompositeOperation = 'source-over';
     d.globalAlpha = 1;
     d.clearRect(0, 0, a.w, a.h);
-    d.fillStyle = this.look.contrast ? 'rgba(0,0,0,0.6)' : 'rgba(3,5,24,0.95)';
+    d.fillStyle = this.look.contrast ? 'rgba(0,0,0,0.6)' : 'rgba(38,5,24,0.95)';
     d.fillRect(0, 0, a.w, a.h);
     d.globalCompositeOperation = 'destination-out';
     const light = this.glow('#ffffff');
@@ -711,37 +820,36 @@ export class Renderer {
     c.drawImage(this.dark, 0, 0, a.w, a.h);
   }
 
+  /** Snips of thread, curling as they fly. */
   private drawShards(c: Ctx): void {
-    c.globalCompositeOperation = this.look.contrast ? 'source-over' : 'lighter';
+    c.lineCap = 'round';
+    c.lineWidth = 3;
     for (const s of this.shards) {
-      const k = s.life / s.max;
-      c.globalAlpha = k;
-      c.fillStyle = s.color;
+      c.globalAlpha = Math.min(1, (s.life / s.max) * 1.6);
+      c.strokeStyle = s.color;
       const cos = Math.cos(s.a) * s.size, sin = Math.sin(s.a) * s.size;
-      // Thin triangles, like broken glass.
       c.beginPath();
-      c.moveTo(s.x + cos, s.y + sin);
-      c.lineTo(s.x - cos * 0.6 - sin * 0.45, s.y - sin * 0.6 + cos * 0.45);
-      c.lineTo(s.x - cos * 0.5 + sin * 0.3, s.y - sin * 0.5 - cos * 0.3);
-      c.fill();
+      c.moveTo(s.x - cos, s.y - sin);
+      c.quadraticCurveTo(s.x - sin * 0.9, s.y + cos * 0.9, s.x + cos, s.y + sin);
+      c.stroke();
     }
     c.globalAlpha = 1;
-    c.globalCompositeOperation = 'source-over';
   }
 
   private drawAim(c: Ctx, w: World, i: number, angle: number): void {
     const p = w.players[i];
+    this.facing[i] = angle;
     if (!p.alive || p.dashing || w.over) return;
     const color = this.trailColor(i);
     const ready = p.cooldown <= 0 && p.stun <= 0;
     const pts = tracePath(w, p.x, p.y, angle);
     const ex = pts[pts.length - 2], ey = pts[pts.length - 1];
     c.save();
-    c.strokeStyle = ready ? color : '#7a86c2';
+    c.strokeStyle = ready ? color : CREAM;
     c.globalAlpha = ready ? 0.9 : 0.35;
-    c.lineWidth = 3;
+    c.lineWidth = 4;
     c.lineCap = 'round';
-    c.setLineDash([2, 13]);
+    c.setLineDash([9, 12]);
     c.lineDashOffset = -this.clock * (ready ? 60 : 0);
     c.beginPath();
     c.moveTo(pts[0], pts[1]);
@@ -776,49 +884,68 @@ export class Renderer {
     const x = lerp(p.px, p.x, alpha), y = lerp(p.py, p.y, alpha);
     const color = this.trailColor(i);
     const blink = p.iframes > 0.2 && Math.sin(this.clock * 40) > 0.2;
-    c.globalCompositeOperation = 'lighter';
-    this.blob(c, color, x, y, 46 + this.heat * 30 + Math.sin(this.clock * 6) * 3, 0.95);
-    c.globalCompositeOperation = 'source-over';
+    if (p.dashing) this.facing[i] = Math.atan2(p.dy, p.dx);
+    const s = p.dashing ? 1.25 : 1;
     c.globalAlpha = p.stun > 0 ? 0.5 : blink ? 0.45 : 1;
     c.save();
     c.translate(x, y);
-    if (p.dashing) { c.rotate(Math.atan2(p.dy, p.dx)); c.scale(1.9, 0.62); }
+    if (!this.look.contrast) { c.fillStyle = 'rgba(58,12,34,0.38)'; c.beginPath(); c.arc(4, 7, TUNE.playerR + 1, 0, TAU); c.fill(); }
+    c.rotate(this.facing[i]);
+    // A steel needle through a bead of your thread. The bead is the part that can be hit.
+    c.strokeStyle = INK;
+    c.lineWidth = 3;
+    c.lineJoin = 'round';
     c.fillStyle = '#ffffff';
     c.beginPath();
-    c.arc(0, 0, TUNE.playerR, 0, TAU);
-    c.fill();
-    c.strokeStyle = color;
-    c.lineWidth = 3.5;
+    c.moveTo(34 * s, 0);
+    c.quadraticCurveTo(8, -6, -20, -6);
+    c.arc(-20, 0, 6, -Math.PI / 2, Math.PI / 2, true);
+    c.quadraticCurveTo(8, 6, 34 * s, 0);
+    c.closePath();
     c.stroke();
+    c.fill();
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(0, 0, TUNE.playerR, 0, TAU);
+    c.stroke();
+    c.fill();
+    c.fillStyle = INK;
+    c.beginPath();
+    c.ellipse(-19, 0, 4.5, 2, 0, 0, TAU);
+    c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.8)';
+    c.beginPath();
+    c.arc(-3, -4, 2.6, 0, TAU);
+    c.fill();
     c.restore();
     c.globalAlpha = 1;
     if (p.cooldown > 0 && !p.dashing) {
       // Recharge ring fills up.
       const k = 1 - p.cooldown / TUNE.recharge;
       c.lineWidth = 5;
-      c.strokeStyle = 'rgba(140,155,230,0.35)';
+      c.strokeStyle = 'rgba(58,12,34,0.45)';
       c.beginPath();
-      c.arc(x, y, 27, 0, TAU);
+      c.arc(x, y, 31, 0, TAU);
       c.stroke();
       c.strokeStyle = '#ffffff';
       c.beginPath();
-      c.arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+      c.arc(x, y, 31, -Math.PI / 2, -Math.PI / 2 + TAU * k);
       c.stroke();
     } else if (p.airborne && !p.dashing) {
       // Time left before you touch the ground: slow motion first, then the last float.
       const total = TUNE.bulletMax + TUNE.hover;
       const k = clamp((Math.max(0, p.bullet) + Math.max(0, p.hover)) / total, 0, 1);
-      c.lineWidth = 4;
-      c.strokeStyle = k < 0.35 ? this.pal.drifter : color;
+      c.lineWidth = 5;
+      c.strokeStyle = k < 0.35 ? '#ffffff' : color;
       c.beginPath();
-      c.arc(x, y, 30, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+      c.arc(x, y, 33, -Math.PI / 2, -Math.PI / 2 + TAU * k);
       c.stroke();
     }
   }
 
   private drawGhost(c: Ctx, g: { x: number; y: number }): void {
     c.globalAlpha = 0.55;
-    c.strokeStyle = '#c9d2ff';
+    c.strokeStyle = CREAM;
     c.lineWidth = 2.5;
     c.setLineDash([5, 5]);
     c.beginPath();
@@ -836,9 +963,10 @@ export class Renderer {
       const k = f.t / f.max;
       const pop = k < 0.12 ? 0.6 + (k / 0.12) * 0.55 : 1.15 - Math.min(0.15, (k - 0.12) * 0.6);
       c.globalAlpha = 1 - k ** 3;
-      c.font = `italic 700 ${f.size * pop * up}px Kanit, sans-serif`;
-      c.lineWidth = 5;
-      c.strokeStyle = 'rgba(6,9,36,0.85)';
+      c.font = `${f.size * pop * up}px ${FONT}`;
+      c.lineWidth = 6;
+      c.lineJoin = 'round';
+      c.strokeStyle = INK;
       c.strokeText(f.text, f.x, f.y);
       c.fillStyle = f.color;
       c.fillText(f.text, f.x, f.y);
@@ -885,56 +1013,87 @@ export class Renderer {
       }
       this.edge = { key, cv };
     }
-    c.globalCompositeOperation = 'lighter';
-    c.globalAlpha = clamp(this.heat * (0.75 + 0.25 * Math.sin(this.clock * 7) * (this.look.calm ? 0 : 1)) + this.chainPop * 0.12 * this.heat, 0, 1);
+    c.globalAlpha = 0.6 * clamp(this.heat * (0.75 + 0.25 * Math.sin(this.clock * 7) * (this.look.calm ? 0 : 1)) + this.chainPop * 0.12 * this.heat, 0, 1);
     c.drawImage(this.edge.cv, 0, 0, this.vw, this.vh);
-    c.globalCompositeOperation = 'source-over';
     c.globalAlpha = 1;
   }
 }
 
-/** One dash line in any of the trail styles. Shared by the game, the profile preview and the results map. */
-export function strokeTrail(c: Ctx, pts: readonly number[], color: string, style: TrailStyle, life: number, hot: boolean, seed = 0): void {
-  if (pts.length < 4) return;
-  const path = (off = 0, zig = 0): void => {
-    c.beginPath();
-    for (let i = 0; i < pts.length; i += 2) {
-      let x = pts[i], y = pts[i + 1];
-      if (off || zig) {
-        const j = Math.min(i, pts.length - 4);
-        const dx = pts[j + 2] - pts[j], dy = pts[j + 3] - pts[j + 1];
-        const d = Math.hypot(dx, dy) || 1;
-        const o = off + (zig ? Math.sin(i * 1.7 + seed) * zig : 0);
-        x += (-dy / d) * o;
-        y += (dx / d) * o;
-      }
-      c[i ? 'lineTo' : 'moveTo'](x, y);
-    }
-  };
-  const col = style === 'prism' ? `hsl(${(seed * 9) % 360} 95% 65%)` : color;
-  const w = hot ? 1 : 0.6;
-  c.strokeStyle = col;
-  path();
-  c.globalAlpha = life * life * 0.2 * w;
-  c.lineWidth = 30 * life + 4;
-  c.stroke();
-  if (style === 'ribbon') {
-    c.globalAlpha = life * 0.9 * w;
-    c.lineWidth = 3 * life + 1;
-    path(7 * life); c.stroke();
-    path(-7 * life); c.stroke();
-    return;
+/** Points every `gap` units along a line, as flat [x, y, nx, ny, ...] with the side direction. */
+function walk(pts: readonly number[], gap: number): number[] {
+  const out: number[] = [];
+  let left = 0;
+  for (let i = 0; i + 3 < pts.length; i += 2) {
+    const dx = pts[i + 2] - pts[i], dy = pts[i + 3] - pts[i + 1], d = Math.hypot(dx, dy);
+    if (!d) continue;
+    for (; left <= d; left += gap) out.push(pts[i] + (dx * left) / d, pts[i + 1] + (dy * left) / d, -dy / d, dx / d);
+    left -= d;
   }
-  if (style === 'comet') c.setLineDash([1, 12]);
-  c.globalAlpha = life * 0.75 * w;
-  c.lineWidth = (style === 'comet' ? 11 : 9) * life + 1;
-  if (style === 'zigzag') path(0, 9 * life);
-  c.stroke();
-  c.strokeStyle = '#ffffff';
-  c.globalAlpha = life ** 1.5 * 0.9 * w;
-  c.lineWidth = 3 * life + 0.5;
-  c.stroke();
+  return out;
+}
+const RAINBOW = ['#ff8676', '#ffd23f', '#8fd694', '#8fd3ff', '#d9b8ff'];
+
+/** One line of stitches in any of the styles. Shared by the game, the profile preview and the results map. */
+export function strokeTrail(c: Ctx, pts: readonly number[], color: string, style: TrailStyle, life: number, hot: boolean, seed = 0, strength = 1): void {
+  if (pts.length < 4) return;
+  const a = Math.min(1, life * 2.4) * (hot ? 1 : 0.75) * strength;
+  const w = hot ? 1 : 0.65;
+  const line = (dx: number, dy: number): void => {
+    c.beginPath();
+    for (let i = 0; i < pts.length; i += 2) c[i ? 'lineTo' : 'moveTo'](pts[i] + dx, pts[i + 1] + dy);
+    c.stroke();
+  };
+  /** Shadow under, thread over. */
+  const thread = (draw: (dx: number, dy: number) => void, width: number): void => {
+    c.lineWidth = width;
+    if (strength === 1) { c.strokeStyle = INK; c.globalAlpha = a * 0.45; draw(1.5, 3); }
+    c.strokeStyle = color;
+    c.globalAlpha = a;
+    draw(0, 0);
+  };
+  if (style === 'zigzag') {
+    const p = walk(pts, 11);
+    thread((dx, dy) => {
+      c.beginPath();
+      for (let i = 0, s = 1; i < p.length; i += 4, s = -s) c[i ? 'lineTo' : 'moveTo'](p[i] + p[i + 2] * 9 * s * w + dx, p[i + 1] + p[i + 3] * 9 * s * w + dy);
+      c.stroke();
+    }, 5 * w);
+  } else if (style === 'ribbon') {
+    const p = walk(pts, 7);
+    thread((dx, dy) => {
+      c.beginPath();
+      for (let i = 0; i < p.length; i += 4) { const k = 8 * w; c.moveTo(p[i] - p[i + 2] * k + dx, p[i + 1] - p[i + 3] * k + dy); c.lineTo(p[i] + p[i + 2] * k + dx, p[i + 1] + p[i + 3] * k + dy); }
+      c.stroke();
+    }, 4);
+  } else {
+    c.setLineDash(style === 'comet' ? [0.1, 15] : hot ? [17, 11] : [8, 10]);
+    thread(line, (style === 'comet' ? 11 : 7) * w);
+    if (style === 'prism') {
+      // One thread, dyed in turns: each pass colours every fifth stitch.
+      c.globalAlpha = a;
+      const step = hot ? 28 : 18;
+      for (let j = 0; j < 5; j++) { c.strokeStyle = RAINBOW[(j + Math.round(seed)) % 5]; c.setLineDash([step - (hot ? 11 : 10), step * 4 + (hot ? 11 : 10)]); c.lineDashOffset = -j * step; line(0, 0); }
+      c.lineDashOffset = 0;
+    }
+  }
   c.setLineDash([]);
+}
+
+/** Wool: thousands of short, faint curls. Drawn once, then kept. */
+function drawFibres(c: Ctx, w: number, h: number): void {
+  let s = 7;
+  const rnd = (): number => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (const [color, n] of [['rgba(255,170,200,0.10)', 2600], ['rgba(70,0,32,0.16)', 2600]] as const) {
+    c.strokeStyle = color;
+    c.lineWidth = 1.4;
+    c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * w, y = rnd() * h, a = rnd() * TAU, d = 5 + rnd() * 11;
+      c.moveTo(x, y);
+      c.quadraticCurveTo(x + Math.cos(a + 0.7) * d, y + Math.sin(a + 0.7) * d, x + Math.cos(a) * d * 1.7, y + Math.sin(a) * d * 1.7);
+    }
+    c.stroke();
+  }
 }
 
 export function hexA(hex: string, a: number): string {

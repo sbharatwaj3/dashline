@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#050822" />
-    <meta name="description" content="Dashline: aim, dash, slice, keep the chain. A 90-second neon skill game." />
+    <meta name="theme-color" content="#a11c4f" />
+    <meta name="description" content="Dashline: aim, dash, stitch, keep the chain. You are a needle, and the buttons are loose." />
     <title>Dashline</title>
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   </head>
@@ -13,10 +13,10 @@
     <div id="app"></div>
     <div id="loading" role="status">
       <style>
-        html, body { margin: 0; background: #050822; }
-        #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; background: #050822; color: #aab4ee; font: 600 16px system-ui, sans-serif; text-align: center; }
+        html, body { margin: 0; background: #a11c4f; }
+        #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; background: #a11c4f; color: #fff3e0; font: 600 16px system-ui, sans-serif; text-align: center; }
         #loading i { display: block; width: 180px; height: 4px; overflow: hidden; }
-        #loading i::before { content: ''; display: block; width: 60px; height: 4px; background: #5ef2ff; animation: slide 0.9s ease-in-out infinite; }
+        #loading i::before { content: ''; display: block; width: 60px; height: 4px; background: repeating-linear-gradient(90deg, #5fe3d4 0 14px, transparent 14px 22px); animation: slide 0.9s ease-in-out infinite; }
         @keyframes slide { from { transform: translateX(-60px); } to { transform: translateX(180px); } }
         @media (prefers-reduced-motion: reduce) { #loading i::before { animation: none; width: 100%; } }
       </style>

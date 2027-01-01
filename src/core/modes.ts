@@ -57,10 +57,10 @@ export function endless(seed: number): RunConfig {
 const MUTATORS: readonly { name: string; tip: string; apply: (c: WaveConfig) => WaveConfig }[] = [
   { name: 'Rush hour', tip: 'Everything moves faster.', apply: (c) => ({ ...c, speed: c.speed * 1.25 }) },
   { name: 'Full house', tip: 'Bigger waves, more targets.', apply: (c) => ({ ...c, budget: c.budget * 1.5, maxAlive: 24 }) },
-  { name: 'Split decision', tip: 'Splitters everywhere.', apply: (c) => ({ ...c, weights: { ...c.weights, splitter: 14 } }) },
-  { name: 'Hard shells', tip: 'Shields and elites lead the way.', apply: (c) => ({ ...c, weights: { ...c.weights, shield: 5, elite: 3 } }) },
-  { name: 'Crossfire', tip: 'Turrets in every wave.', apply: (c) => ({ ...c, level: 8, weights: { ...c.weights, turret: 6 } }) },
-  { name: 'Stampede', tip: 'Chargers love this week.', apply: (c) => ({ ...c, weights: { ...c.weights, charger: 9 } }) },
+  { name: 'Split decision', tip: 'Poppers everywhere.', apply: (c) => ({ ...c, weights: { ...c.weights, splitter: 14 } }) },
+  { name: 'Hard shells', tip: 'Thimbles and buckles lead the way.', apply: (c) => ({ ...c, weights: { ...c.weights, shield: 5, elite: 3 } }) },
+  { name: 'Crossfire', tip: 'Pincushions in every wave.', apply: (c) => ({ ...c, level: 8, weights: { ...c.weights, turret: 6 } }) },
+  { name: 'Pins and needles', tip: 'Pins in every wave.', apply: (c) => ({ ...c, weights: { ...c.weights, charger: 9 } }) },
 ];
 
 export interface WeeklyInfo { key: DayKey; week: number; names: string[]; tips: string[]; config: RunConfig }
