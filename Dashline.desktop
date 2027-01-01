@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Dashline
+Comment=Aim, dash, slice, keep the chain
+Exec=sh -c 'cd "$(dirname "$1")" && exec node bin/dashline.mjs' sh %k
+Terminal=true
+Categories=Game;
