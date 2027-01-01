@@ -199,7 +199,7 @@ export class App {
       cfg.arena.walls = [];
       cfg.invincible = true;
       const bot = makeBot(SKILLED, this.randomSeed());
-      this.renderer.topInset = 0;
+      this.renderer.topInset = this.renderer.bottomInset = 0;
       this.backdrop = new Session({ cfg, renderer: this.renderer, audio: this.audio, input: null, assist: 'off', ambient: true, driver: (w) => [botInput(bot, w)] });
       if (calm) for (let i = 0; i < 400; i++) this.backdrop.tick();
     }

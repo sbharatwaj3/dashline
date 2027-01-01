@@ -78,7 +78,7 @@ class GameScreen {
       frame: (dt) => this.frame(dt),
       resume: () => { this.input.setKeys(app.save.settings.keys); this.applyLook(); },
       onBack: () => { this.pause(); return true; },
-      dispose: () => { this.input.dispose(); document.removeEventListener('visibilitychange', hide); removeEventListener('blur', blur); app.audio.stopHum(); app.renderer.topInset = 0; },
+      dispose: () => { this.input.dispose(); document.removeEventListener('visibilitychange', hide); removeEventListener('blur', blur); app.audio.stopHum(); app.renderer.topInset = app.renderer.bottomInset = 0; },
     };
     this.begin();
   }
@@ -100,6 +100,7 @@ class GameScreen {
     this.tut = startTutorial();
     this.shown = 0;
     app.renderer.topInset = 58;
+    app.renderer.bottomInset = 0;
     this.session = new Session({
       cfg, renderer: app.renderer, audio: app.audio, input: this.input, assist: app.save.settings.assist, speed: spec.speed, ghost,
       onEvents: (e, w) => this.onEvents(e, w), onFrame: (w) => this.hud(w),
@@ -201,6 +202,8 @@ class GameScreen {
       this.timer -= dt;
       if (this.timer <= 0) { this.finish(); return; }
     }
+    // The run reads the gamepad itself; on the start and pause cards it has to be read here.
+    if (this.session.paused) this.input.poll(0);
     this.session.frame(dt);
   }
 
@@ -240,12 +243,21 @@ class GameScreen {
       h('button', { class: 'btn ghost', 'data-act': 'skip', onclick: () => this.leave() }, 'Skip'));
   }
 
+  /** Keep the arena clear of the lesson: it sits at the bottom, or in the top strip on sideways phones. */
+  private clearLesson(): void {
+    const r = this.app.renderer, box = this.lesson;
+    const top = box.offsetTop < 40;
+    r.topInset = top && !box.hidden ? Math.max(58, box.offsetTop + box.offsetHeight + 4) : 58;
+    r.bottomInset = top || box.hidden ? 0 : innerHeight - box.offsetTop;
+  }
+
   private hud(w: World): void {
     const p = w.players[0];
     const c = w.cfg;
     if (c.mode === 'tutorial') {
       tutorialStep(this.tut, w, [], this.session.paused ? 0 : 1 / 60);
       if (!this.session.paused && this.phase === 'play') this.showLesson();
+      this.clearLesson();
       setText(this.score, '');
       setText(this.mid, '');
       return;

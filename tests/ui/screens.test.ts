@@ -478,3 +478,33 @@ describe('when things go wrong', () => {
     expect(document.querySelector('.crash')!.textContent).toMatch(/boom.*Reload/);
   });
 });
+
+describe('gamepad', () => {
+  const pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+  const press = (i: number): void => { pad.buttons[i].pressed = true; frames(2); pad.buttons[i].pressed = false; frames(2); };
+  beforeEach(() => { for (const b of pad.buttons) b.pressed = false; Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] }); });
+  afterEach(() => { Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [] }); });
+
+  it('A starts the run and dashes, Start pauses and goes on', () => {
+    open(veteran());
+    click('[data-go="endless"]');
+    click('[data-act="start"]');
+    frames(2);
+    expect($('.overlay').hidden).toBe(false);
+    press(0);
+    expect($('.overlay').hidden).toBe(true);
+    frames(10);
+    press(9);
+    expect($('[data-act="resume"]')).toBeTruthy();
+    press(9);
+    expect($('.count-num').textContent).toBe('3');
+  });
+  it('a button still held from the menu does not start the run', () => {
+    open(veteran());
+    click('[data-go="endless"]');
+    pad.buttons[0].pressed = true;
+    click('[data-act="start"]');
+    frames(5);
+    expect($('.overlay').hidden).toBe(false);
+  });
+});

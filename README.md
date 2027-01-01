@@ -31,6 +31,7 @@ It builds the game if needed, starts it on a free port on your own computer and 
 - `npm install -g .` also works if you would rather install by hand. The first launch then does the building.
 - No terminal? Double-click `Dashline.bat` (Windows), `Dashline.command` (Mac) or `Dashline.desktop` (Linux; you may need to right-click and allow launching first).
 - Dashline always tries port 47470 first, because browsers keep saves per address. If another program has that port, the next free one is used and your saves from the usual address will not show there.
+- The command runs the game from this folder, so keep the folder. If you move it, run the install line again.
 - To remove the command: `npm uninstall -g dashline`
 
 ## How to play

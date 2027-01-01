@@ -58,6 +58,8 @@ export class Renderer {
   private slowFrames = 0;
   /** Extra room kept for the HUD at the top, in CSS pixels. */
   topInset = 0;
+  /** Room kept for a panel at the bottom, in CSS pixels. */
+  bottomInset = 0;
   /** Always show the whole arena, however small (replay windows). */
   fitAll = false;
 
@@ -109,7 +111,7 @@ export class Renderer {
   dprWanted = 1;
 
   toScreen(x: number, y: number): { x: number; y: number } {
-    return { x: (x - this.camX) * this.scale + this.vw / 2, y: (y - this.camY) * this.scale + (this.vh + this.topInset) / 2 };
+    return { x: (x - this.camX) * this.scale + this.vw / 2, y: (y - this.camY) * this.scale + (this.vh + this.topInset - this.bottomInset) / 2 };
   }
 
   private trailColor(player: number): string {
@@ -307,16 +309,18 @@ export class Renderer {
     const L = this.look;
     const p0 = w.players[0];
     // Camera: show the whole arena if it is big enough to read, otherwise follow the spark.
-    const availH = this.vh - this.topInset;
-    const fit = Math.min(this.vw / (w.cfg.arena.w + 36), availH / (w.cfg.arena.h + 36));
+    const availH = this.vh - this.topInset - this.bottomInset;
+    // Replay windows zoom in when the walls close.
+    const show = this.fitAll ? w.bounds : w.cfg.arena;
+    const fit = Math.min(this.vw / (show.w + 36), availH / (show.h + 36));
     this.scale = this.fitAll ? fit : Math.max(fit, Math.min(0.66, Math.max(this.vw, availH) / 900));
     const halfW = this.vw / 2 / this.scale, halfH = availH / 2 / this.scale;
     const px = lerp(p0.px, p0.x, alpha), py = lerp(p0.py, p0.y, alpha);
     const focusX = w.players.length === 2 ? (px + w.players[1].x) / 2 : px;
     const focusY = w.players.length === 2 ? (py + w.players[1].y) / 2 : py;
     const b = w.bounds;
-    const tx = halfW * 2 >= w.cfg.arena.w + 30 ? w.cfg.arena.w / 2 : clamp(focusX, Math.min(b.x - 26 + halfW, w.cfg.arena.w / 2), Math.max(b.x + b.w + 26 - halfW, w.cfg.arena.w / 2));
-    const ty = halfH * 2 >= w.cfg.arena.h + 30 ? w.cfg.arena.h / 2 : clamp(focusY, Math.min(b.y - 26 + halfH, w.cfg.arena.h / 2), Math.max(b.y + b.h + 26 - halfH, w.cfg.arena.h / 2));
+    const tx = this.fitAll ? b.x + b.w / 2 : halfW * 2 >= w.cfg.arena.w + 30 ? w.cfg.arena.w / 2 : clamp(focusX, Math.min(b.x - 26 + halfW, w.cfg.arena.w / 2), Math.max(b.x + b.w + 26 - halfW, w.cfg.arena.w / 2));
+    const ty = this.fitAll ? b.y + b.h / 2 : halfH * 2 >= w.cfg.arena.h + 30 ? w.cfg.arena.h / 2 : clamp(focusY, Math.min(b.y - 26 + halfH, w.cfg.arena.h / 2), Math.max(b.y + b.h + 26 - halfH, w.cfg.arena.h / 2));
     if (this.camX < 0) { this.camX = tx; this.camY = ty; }
     this.camX += (tx - this.camX) * 0.16;
     this.camY += (ty - this.camY) * 0.16;
@@ -329,7 +333,7 @@ export class Renderer {
     c.globalAlpha = 1;
     c.fillStyle = L.contrast ? '#000000' : '#050822';
     c.fillRect(0, 0, this.canvas.width, this.canvas.height);
-    c.setTransform(k, 0, 0, k, (this.vw / 2) * this.dpr - this.camX * k + ox * this.dpr, ((this.vh + this.topInset) / 2) * this.dpr - this.camY * k + oy * this.dpr);
+    c.setTransform(k, 0, 0, k, (this.vw / 2) * this.dpr - this.camX * k + ox * this.dpr, ((this.vh + this.topInset - this.bottomInset) / 2) * this.dpr - this.camY * k + oy * this.dpr);
 
     this.drawFloor(c, w, k);
     if (!o.ambient) this.drawChain(c, w);
@@ -854,8 +858,8 @@ export class Renderer {
     const m = 18;
     for (const e of w.enemies) {
       const s = this.toScreen(e.x, e.y);
-      if (s.x > -6 && s.x < this.vw + 6 && s.y > this.topInset - 6 && s.y < this.vh + 6) continue;
-      const x = clamp(s.x, m, this.vw - m), y = clamp(s.y, this.topInset + m, this.vh - m);
+      if (s.x > -6 && s.x < this.vw + 6 && s.y > this.topInset - 6 && s.y < this.vh - this.bottomInset + 6) continue;
+      const x = clamp(s.x, m, this.vw - m), y = clamp(s.y, this.topInset + m, this.vh - this.bottomInset - m);
       const a = Math.atan2(s.y - y, s.x - x);
       c.save();
       c.translate(x, y);

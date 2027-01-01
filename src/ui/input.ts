@@ -181,11 +181,12 @@ export class RunInput {
   private pollPads(): void {
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((g): g is Gamepad => !!g && g.connected) : [];
     pads.slice(0, this.players.length).forEach((g, i) => {
-      const was = this.padDown[i] ?? [];
       const now = g.buttons.map((b) => b.pressed);
+      // Buttons already held when the screen opened do not count as presses.
+      const was = this.padDown[i] ?? now;
       this.padDown[i] = now;
       const hit = (b: number): boolean => !!now[b] && !was[b];
-      if (!this.active) return;
+      if (!this.active) { if (hit(9)) this.hooks.pause(); return; }
       const p = this.players[i];
       let [x, y] = [g.axes[0] ?? 0, g.axes[1] ?? 0];
       if (Math.hypot(x, y) < 0.35) { x = g.axes[2] ?? 0; y = g.axes[3] ?? 0; }
