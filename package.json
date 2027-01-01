@@ -1,0 +1,38 @@
+{
+  "name": "dashline",
+  "version": "1.0.0",
+  "description": "Dashline: aim, dash, slice, keep the chain. A 90-second neon skill game for the browser.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "dashline": "bin/dashline.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node bin/dashline.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "e2e": "node scripts/ship-check.mjs",
+    "tune": "node scripts/tune.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fontsource/barlow": "^6.0.2",
+    "@fontsource/kanit": "^6.0.2",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "fast-check": "^5.0.1",
+    "jsdom": "^31.3.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
