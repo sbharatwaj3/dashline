@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, cpSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -62,5 +63,19 @@ describe('the launcher', () => {
     const [, out] = await start();
     expect(out).toContain('already running');
     expect(out).toContain(url);
+  });
+  it('still finds the running game after the usual port becomes free', async () => {
+    await new Promise<void>((ok) => { proc.once('exit', () => ok()); proc.kill(); });
+    const other = createServer((s) => { s.on('error', () => undefined); s.destroy(); });
+    await new Promise<void>((ok) => { other.once('error', () => ok()); other.listen(47470, '127.0.0.1', () => ok()); });
+    const [p, out] = await start();
+    proc = p;
+    url = /http:\/\/localhost:\d+\//.exec(out)![0];
+    expect(url).not.toContain(':47470/');
+    await new Promise<void>((ok) => { other.close(() => ok()); });
+    const [q, again] = await start();
+    q.kill();
+    expect(again).toContain('already running');
+    expect(again).toContain(url);
   });
 });

@@ -87,17 +87,22 @@ async function isOurs(port) {
   try { return (await (await fetch(`http://127.0.0.1:${port}/__dashline`, { signal: AbortSignal.timeout(700) })).text()) === `dashline ${root}`; } catch { return false; }
 }
 
+// Look for a running game on every port first: the usual one may have been busy when it started.
+const ports = Array.from({ length: TRIES }, (_, i) => FIRST_PORT + i);
+const mine = (await Promise.all(ports.map(isOurs))).indexOf(true);
+if (mine >= 0) {
+  const url = `http://localhost:${ports[mine]}/`;
+  console.log(`Dashline is already running at ${url}`);
+  openBrowser(url);
+  process.exit(0);
+}
+
 for (let i = 0; i < TRIES; i++) {
   const port = FIRST_PORT + i, url = `http://localhost:${port}/`;
   try {
     await listen(port);
   } catch (e) {
     if (e.code !== 'EADDRINUSE' && e.code !== 'EACCES') throw e;
-    if (await isOurs(port)) {
-      console.log(`Dashline is already running at ${url}`);
-      openBrowser(url);
-      process.exit(0);
-    }
     continue;
   }
   console.log(`Dashline is running at ${url}\nPress Ctrl+C to stop.`);
