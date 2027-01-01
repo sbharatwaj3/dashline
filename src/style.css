@@ -379,6 +379,7 @@ section > h2 { margin-bottom: 2px; }
   .patch { margin: 0; text-align: left; justify-items: start; }
   .logo { font-size: 50px; margin-left: -0.7em; }
   .thread, .how { display: none; }
+  .who { display: none; }
   .play { width: 84px; height: 84px; background: var(--sun); }
   .play b { font-size: 21px; }
   .go { gap: 14px; }

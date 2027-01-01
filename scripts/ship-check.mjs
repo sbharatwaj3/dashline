@@ -117,7 +117,7 @@ jobs.push(player('new player on a laptop', {}, async (t, ctx) => {
   const text = await p.evaluate(() => navigator.clipboard.readText().catch(() => ''));
   t.ok(`share text (${text})`, /^Dashline Day \d+: .*[\d,]+, chain \d+$/.test(text));
   await t.act('again');
-  await t.begin();
+  t.ok('another try starts at once', await p.evaluate(() => !window.dashline.top.session().paused));
   await p.keyboard.press('Escape');
   await p.click('.overlay [data-nav=menu]');
   await t.at('Menu from pause', 'title');
@@ -255,7 +255,8 @@ jobs.push(player('every screen has a way out and Help', {}, async (t) => {
 jobs.push(player('gamepad', {}, async (t) => {
   const { p } = t;
   const press = async (b) => { await p.evaluate((i) => { window.pad.buttons[i].pressed = true; }, b); await p.waitForTimeout(90); await p.evaluate((i) => { window.pad.buttons[i].pressed = false; }, b); await p.waitForTimeout(90); };
-  await p.waitForTimeout(300);
+  // A browser's very first second is spent warming up; a 90 ms tap can fall between two frames there.
+  await p.waitForTimeout(1800);
   await press(0);
   if ((await t.top()) === 'title') await press(0);
   await t.at('A opens Play', 'game');

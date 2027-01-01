@@ -1,6 +1,8 @@
 # Dashline
 
-A fast browser game about one move. You are a small glowing spark. Aim, dash, slice, keep the chain.
+A fast browser game about one move. You are a needle, and the buttons have come loose. Aim, dash, stitch, keep the chain.
+
+![Dashline](docs/polish/after.jpg)
 
 ## Install and play
 
@@ -36,18 +38,19 @@ It builds the game if needed, starts it on a free port on your own computer and 
 
 ## How to play
 
-Your dash cuts through everything it touches. Hit something and the dash comes back at once. Miss and you wait on the ground for 0.6 seconds. After a slice, time slows for up to 0.6 seconds so you can pick the next line. A touch breaks your needle. You carry two spares, and every 15 in a chain wins one back.
+Your dash stitches down everything it goes through. Hit something and the dash comes back at once. Miss and you wait on the felt for 0.6 seconds. After a stitch, time slows for up to 0.6 seconds so you can pick the next line. A touch breaks your needle. You carry two spares, and every 15 in a chain wins one back.
 
 | | Aim | Dash | Pause |
 | --- | --- | --- | --- |
+| Trackpad | point | click or Space | P or Esc |
 | Mouse | point | click | P or Esc |
 | Keyboard | arrows or WASD | Space | P or Esc |
-| Touch | drag from the spark | let go | Pause button |
+| Touch | drag from the needle | let go | Pause button |
 | Gamepad | stick | A | Start |
 
 All keys can be changed in Settings. In Versus, player 1 uses the mouse or WASD and Space; player 2 uses the arrows and Enter.
 
-**Enemies.** Drifters float at you. Splitters break in two. Chargers flash, then rush down the marked lane. Shields only fall from behind. Turrets shoot slow orbs you can slice for points. Magnets bend your dash. Elites have one bright side.
+**What you face.** Buttons roll at you. Poppers come apart in two. Pins flash, then rush down the marked lane. Thimbles only give way from behind. Pincushions shoot slow beads you can dash through for points. Magnets bend your dash. Buckles have one open side.
 
 **Medals.** Bronze 150,000, silver 400,000, gold 650,000. Unbroken needs 800,000, a 40 chain and no broken needles.
 

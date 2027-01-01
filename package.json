@@ -1,7 +1,7 @@
 {
   "name": "dashline",
   "version": "1.0.0",
-  "description": "Dashline: aim, dash, slice, keep the chain. A 90-second neon skill game for the browser.",
+  "description": "Dashline: aim, dash, stitch, keep the chain. You are a needle, and the buttons are loose.",
   "private": true,
   "type": "module",
   "license": "MIT",

@@ -202,9 +202,9 @@ export class App {
       const bot = makeBot(SKILLED, this.randomSeed());
       this.renderer.topInset = this.renderer.bottomInset = 0;
       this.backdrop = new Session({ cfg, renderer: this.renderer, audio: this.audio, input: null, assist: 'off', ambient: true, driver: (w) => [botInput(bot, w)] });
-      // Start with a few seconds of work already done, so the hoop is never empty.
-      for (let i = 0; i < 500; i++) this.backdrop.tick();
     }
+    // Hurry through the first seconds so the hoop is soon full of work, a little each frame so the menu never stalls.
+    for (let i = 0; i < 5 && this.backdrop.world.tick < 500; i++) this.backdrop.tick();
     this.backdrop.paused = calm;
     this.backdrop.frame(dt);
   }

@@ -1086,13 +1086,14 @@ function drawFibres(c: Ctx, w: number, h: number): void {
   for (const [color, n] of [['rgba(255,170,200,0.10)', 2600], ['rgba(70,0,32,0.16)', 2600]] as const) {
     c.strokeStyle = color;
     c.lineWidth = 1.4;
-    c.beginPath();
     for (let i = 0; i < n; i++) {
       const x = rnd() * w, y = rnd() * h, a = rnd() * TAU, d = 5 + rnd() * 11;
+      // One stroke each: a single path of thousands of curls takes 20 times longer to draw.
+      c.beginPath();
       c.moveTo(x, y);
       c.quadraticCurveTo(x + Math.cos(a + 0.7) * d, y + Math.sin(a + 0.7) * d, x + Math.cos(a) * d * 1.7, y + Math.sin(a) * d * 1.7);
+      c.stroke();
     }
-    c.stroke();
   }
 }
 

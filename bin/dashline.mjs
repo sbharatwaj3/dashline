@@ -16,7 +16,7 @@ const FIRST_PORT = 47470;
 const TRIES = 20;
 
 if (args.includes('--help') || args.includes('-h')) {
-  console.log(`Dashline: aim, dash, slice, keep the chain.
+  console.log(`Dashline: aim, dash, stitch, keep the chain.
 
   dashline            build if needed, start the game and open the browser
   dashline --no-open  start without opening the browser
