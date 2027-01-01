@@ -45,7 +45,7 @@ export function daily(key: DayKey, mode: 'daily' | 'archive' = 'daily'): DailyIn
   // Nudge the mix so two Mondays never feel the same.
   const weights: Weights = {};
   for (const [k, v] of Object.entries(WEEK[level - 1]) as [SpawnKind, number][]) weights[k] = v * range(r, 0.6, 1.5);
-  return { key, day: dayNumber(key), level, twist, config: { ...base(seed, arena), mode, waves: wavesFor(seed, level, weights) } };
+  return { key, day: dayNumber(key), level, twist, config: { ...base(seed, arena), mode, waves: wavesFor(seed, level === 7 ? 8 : level, weights) } };
 }
 
 export function endless(seed: number): RunConfig {

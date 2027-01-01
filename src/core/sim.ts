@@ -1,7 +1,7 @@
 import { bulletScale, DT, RADIUS, TUNE } from './constants.ts';
 import { advance, STEP, type Flight } from './dash.ts';
 import { isOpen, makeEnemy, separate, updateEnemy } from './enemies.ts';
-import { BOSSES, makeBoss, updateBoss, weakPos } from './bosses.ts';
+import { BOSSES, makeBoss, updateBoss, weakPoints, weakPos } from './bosses.ts';
 import { keepIn, pushOut, TAU } from './geom.ts';
 import { makeRng, range } from './rng.ts';
 import { BOSS_POINTS, FINISH_BONUS, killPoints, multiplier, ORB_POINTS, TAG_POINTS, toScore, WEAK_POINTS } from './scoring.ts';
@@ -244,7 +244,7 @@ function slice(w: World, p: Player): boolean {
   let killed = false;
   for (let i = 0; i < w.enemies.length; i++) {
     const e = w.enemies[i];
-    if (e.dead) continue;
+    if (e.dead || (e.kind === 'shard' && e.age < TUNE.shardSlip)) continue;
     const ox = p.x - e.x, oy = p.y - e.y;
     const reach = e.r + TUNE.hitR;
     const d2 = ox * ox + oy * oy;
@@ -325,7 +325,18 @@ function sliceBoss(w: World, p: Player): boolean {
   w.marks.push({ x: at.x, y: at.y, kind: 'boss', chain: p.chain });
   w.hitstop = TUNE.hitstopMax;
   w.events.push({ type: 'weak', player: p.id, x: at.x, y: at.y, left: b.weak.length - b.next, chain: p.chain, points });
-  if (b.next >= b.weak.length) {
+  if (b.next >= b.weak.length && b.round + 1 < b.rounds) {
+    // Shell cracks: a short pause, a push, then the next round in a new order.
+    b.round++;
+    b.next = 0;
+    b.weak = weakPoints(b.kind, b.round);
+    b.spin = -b.spin;
+    b.intro = 1;
+    b.state = 0;
+    b.timer = 2.2;
+    w.hitstop = 0.18;
+    w.events.push({ type: 'bossRound', kind: b.kind, x: b.x, y: b.y, round: b.round });
+  } else if (b.next >= b.weak.length) {
     b.dead = true;
     p.raw += BOSS_POINTS;
     w.hitstop = 0.28;
@@ -557,4 +568,18 @@ export function replayStep(w: World, log: readonly number[], i: number): number 
   }
   step(w, input);
   return i;
+}
+
+/** A throw-away copy for looking ahead. History (lines, marks, log) is left out. */
+export function cloneWorld(w: World): World {
+  return {
+    ...w,
+    rngState: { ...w.rngState },
+    players: w.players.map((p) => ({ ...p, closeIds: [...p.closeIds] })),
+    enemies: w.enemies.map((e) => ({ ...e })),
+    pending: w.pending.map((s) => ({ ...s })),
+    orbs: w.orbs.map((o) => ({ ...o })),
+    boss: w.boss ? { ...w.boss, weak: w.boss.weak.map((q) => ({ ...q })) } : null,
+    bounds: { ...w.bounds }, events: [], lines: [], marks: [], log: [],
+  };
 }

@@ -4,7 +4,7 @@ import { isOpen } from './enemies.ts';
 import { weakPos } from './bosses.ts';
 import { TAU } from './geom.ts';
 import { makeRng, next, type Rng } from './rng.ts';
-import { canDash, createWorld, step } from './sim.ts';
+import { canDash, cloneWorld, createWorld, step } from './sim.ts';
 import type { RunConfig, World } from './types.ts';
 
 /** A built-in player. It proves runs are survivable, tunes medals, and plays the title screen. */
@@ -15,8 +15,12 @@ export interface BotSkill {
   wobble: number;
   /** Chance to take a good-enough dash instead of the best one. */
   sloppy: number;
+  /** Look ahead by simulating: slower, but very hard to kill. */
+  careful?: boolean;
 }
 export const PERFECT: BotSkill = { reaction: 0, wobble: 0, sloppy: 0 };
+/** Plays to survive, checking every move in a copy of the world first. */
+export const GUARDIAN: BotSkill = { reaction: 0, wobble: 0, sloppy: 0, careful: true };
 export const SKILLED: BotSkill = { reaction: 0.3, wobble: 0.06, sloppy: 0.3 };
 export const AVERAGE: BotSkill = { reaction: 0.45, wobble: 0.11, sloppy: 0.55 };
 export const BEGINNER: BotSkill = { reaction: 0.75, wobble: 0.2, sloppy: 0.9 };
@@ -57,7 +61,7 @@ function judge(w: World, px: number, py: number, angle: number): Option {
   let orbs = 0, boss = false;
   const cut = new Set<number>();
   let ex = pts[pts.length - 2], ey = pts[pts.length - 1];
-  const near = w.enemies.filter((e) => !e.dead && Math.hypot(e.x - px, e.y - py) < 480);
+  const near = w.enemies.filter((e) => !e.dead && (e.kind !== 'shard' || e.age >= TUNE.shardSlip) && Math.hypot(e.x - px, e.y - py) < 480);
   const wp = w.boss && w.boss.intro <= 0 ? weakPos(w.boss, w.boss.next) : null;
   outer: for (let i = 2; i < pts.length; i += 4) {
     const x = pts[i], y = pts[i + 1];
@@ -95,6 +99,7 @@ export function botInput(b: Bot, w: World, id = 0): number | null {
   if (w.boss && w.boss.intro <= 0) { const q = weakPos(w.boss, w.boss.next); options.push(judge(w, p.x, p.y, Math.atan2(q.y - p.y, q.x - p.x))); }
   for (const o of w.orbs) if (Math.hypot(o.x - p.x, o.y - p.y) < TUNE.dashReach) options.push(judge(w, p.x, p.y, Math.atan2(o.y - p.y, o.x - p.x)));
   const hunting = options.filter((o) => o.kills > 0 && o.safe > 8).sort((a, z) => z.value - a.value);
+  if (b.skill.careful) return careful(w, id, options, hunting);
   const wobble = (a: number): number => a + (next(b.rng) + next(b.rng) - 1) * b.skill.wobble;
   if (hunting.length) {
     const i = next(b.rng) < b.skill.sloppy ? Math.floor(next(b.rng) * Math.min(4, hunting.length)) : 0;
@@ -112,6 +117,39 @@ export function botInput(b: Bot, w: World, id = 0): number | null {
     if (d > TUNE.dashReach + 20) { const o = judge(w, p.x, p.y, Math.atan2(q.y - p.y, q.x - p.x) + (next(b.rng) - 0.5)); if (o.safe > 40) return o.angle; }
   }
   return null;
+}
+
+/** Steps lived (up to a limit) after making this move, and whether it cut something. */
+function foresee(w: World, id: number, angle: number | null, ticks: number): { lived: number; hit: boolean } {
+  const c = cloneWorld(w), p = c.players[id];
+  const cmd: (number | null)[] = [null, null];
+  let hit = false, landed = angle === null ? 0 : -1;
+  const used = p.shieldUsed;
+  for (let t = 0; t < 400; t++) {
+    cmd[id] = t === 0 ? angle : null;
+    step(c, cmd);
+    for (const e of c.events) if (e.type === 'land') { hit = e.hit; landed = 0; }
+    if (!p.alive || p.shieldUsed !== used || c.over === 'dead') return { lived: t, hit };
+    // A miss leaves you stuck on the ground, so look further past it.
+    if (landed >= 0 && c.hitstop <= 0 && ++landed > (hit ? 50 : ticks)) break;
+    if (c.over) break;
+  }
+  return { lived: 999, hit };
+}
+
+function careful(w: World, id: number, options: Option[], hunting: Option[]): number | null {
+  const p = w.players[id];
+  for (const o of hunting.slice(0, 9)) if (foresee(w, id, o.angle, 110).lived === 999) return o.angle;
+  const stay = foresee(w, id, null, 45);
+  if (stay.lived === 999) return null;
+  for (let i = 0; i < 24; i++) options.push(judge(w, p.x, p.y, (i / 24) * TAU));
+  options.sort((a, z) => Math.min(80, z.safe) + z.kills * 30 - Math.min(80, a.safe) - a.kills * 30);
+  let best: number | null = null, lived = stay.lived;
+  for (const o of options.slice(0, 40)) {
+    const f = foresee(w, id, o.angle, 110);
+    if (f.lived > lived) { lived = f.lived; best = o.angle; if (lived === 999) break; }
+  }
+  return best;
 }
 
 /** Play a whole run with a bot. */

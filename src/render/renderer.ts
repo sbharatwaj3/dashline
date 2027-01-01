@@ -58,6 +58,8 @@ export class Renderer {
   private slowFrames = 0;
   /** Extra room kept for the HUD at the top, in CSS pixels. */
   topInset = 0;
+  /** Always show the whole arena, however small (replay windows). */
+  fitAll = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -142,6 +144,12 @@ export class Renderer {
           this.float(e.x, e.y - 30, `+${e.points.toLocaleString('en-US')}`, this.pal.weak, 22);
           this.bump(8);
           this.chainPop = 1;
+          break;
+        case 'bossRound':
+          this.burst(e.x, e.y, this.pal.boss, calm ? 8 : 30, 560, 0, TAU, 14);
+          this.ring(e.x, e.y, 50, 300, this.pal.boss, 0.7, 9);
+          this.float(e.x, e.y - 90, `ROUND ${e.round + 1}`, '#ffffff', 30);
+          this.bump(14);
           break;
         case 'bossDead':
           for (let i = 0; i < 4; i++) this.burst(e.x + (i % 2 ? 30 : -30), e.y + (i > 1 ? 30 : -30), i % 2 ? this.pal.boss : '#ffffff', calm ? 8 : 26, 640, 0, TAU, 20);
@@ -301,7 +309,7 @@ export class Renderer {
     // Camera: show the whole arena if it is big enough to read, otherwise follow the spark.
     const availH = this.vh - this.topInset;
     const fit = Math.min(this.vw / (w.cfg.arena.w + 36), availH / (w.cfg.arena.h + 36));
-    this.scale = Math.max(fit, Math.min(0.66, Math.max(this.vw, availH) / 900));
+    this.scale = this.fitAll ? fit : Math.max(fit, Math.min(0.66, Math.max(this.vw, availH) / 900));
     const halfW = this.vw / 2 / this.scale, halfH = availH / 2 / this.scale;
     const px = lerp(p0.px, p0.x, alpha), py = lerp(p0.py, p0.y, alpha);
     const focusX = w.players.length === 2 ? (px + w.players[1].x) / 2 : px;
@@ -588,7 +596,7 @@ export class Renderer {
   private drawBoss(c: Ctx, b: Boss, alpha: number): void {
     const x = lerp(b.px, b.x, alpha), y = lerp(b.py, b.y, alpha);
     const color = this.pal.boss;
-    const grow = b.intro > 0 ? clamp(1 - b.intro / 1.4, 0.05, 1) : 1;
+    const grow = b.intro > 0 && b.round === 0 ? clamp(1 - b.intro / 1.4, 0.05, 1) : 1;
     c.globalCompositeOperation = 'lighter';
     this.blob(c, color, x, y, b.r * 3 * grow, 0.5);
     c.globalCompositeOperation = 'source-over';

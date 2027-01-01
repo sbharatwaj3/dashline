@@ -6,6 +6,7 @@ import { SPAWN_KINDS, type ArenaSpec, type Rect, type SpawnKind, type WaveConfig
 export interface SpawnSpec { kind: SpawnKind; x: number; y: number; delay: number }
 
 const EASY: readonly SpawnKind[] = ['drifter', 'splitter', 'charger'];
+const WARM: readonly SpawnKind[] = ['drifter', 'splitter'];
 
 /** Is this a legal place for something of radius r? */
 export function isFree(arena: ArenaSpec, bounds: Rect, x: number, y: number, r: number): boolean {
@@ -25,7 +26,7 @@ function chooseKind(r: Rng, c: WaveConfig, index: number, left: number, used: Ma
     const weight = c.weights[k] ?? 0;
     if (weight <= 0 || COST[k] > left + 0.5 || (used.get(k) ?? 0) >= cap(k)) continue;
     // The first waves warm you up with simple shapes when there are any.
-    if (index < 2 && !EASY.includes(k) && hasEasy(c)) continue;
+    if (index < 2 && !WARM.includes(k) && WARM.some((e) => (c.weights[e] ?? 0) > 0)) continue;
     options.push([k, weight]);
     total += weight;
   }
@@ -35,7 +36,6 @@ function chooseKind(r: Rng, c: WaveConfig, index: number, left: number, used: Ma
   return options[options.length - 1][0];
 }
 
-const hasEasy = (c: WaveConfig): boolean => EASY.some((k) => (c.weights[k] ?? 0) > 0);
 function fallback(c: WaveConfig): SpawnKind {
   let best: SpawnKind = 'drifter';
   let cost = Infinity;

@@ -24,6 +24,8 @@ export const TUNE = {
   friction: 9,
   driftFriction: 0.9,
   driftSpeed: 230,
+  /** Fresh halves of a splitter slip past the dash that made them. */
+  shardSlip: 0.16,
   shieldChain: 15,
   spawnWarn: 0.75,
   spawnClear: 175,

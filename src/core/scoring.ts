@@ -8,8 +8,11 @@ export const BOSS_POINTS = 2500;
 export const FINISH_BONUS = 1500;
 export const TAG_POINTS = 400;
 
-/** How fast raw points fill the bar. Bigger means a harder game. */
-export const CURVE = 42_000;
+/**
+ * How fast raw points fill the bar. Bigger means a harder game.
+ * Tuned with scripts/tune.ts so the "skilled" bot earns Unbroken on about 1 day in 10 with three tries.
+ */
+export const CURVE = 58_000;
 
 /** Chain multiplier: x1 at the start, x5 from a 40 chain. Never goes down as the chain grows. */
 export const multiplier = (chain: number): number => 1 + 0.1 * Math.min(40, Math.max(0, chain));

@@ -89,6 +89,9 @@ export interface Boss {
   weak: WeakPoint[];
   /** Index of the weak point that must be sliced next. */
   next: number;
+  /** Breaking every point starts the next round: new order, faster spin. The last round ends it. */
+  round: number;
+  rounds: number;
   timer: number;
   addTimer: number;
   state: number;
@@ -163,6 +166,7 @@ export type GameEvent =
   | { type: 'wave'; index: number }
   | { type: 'weak'; player: number; x: number; y: number; left: number; chain: number; points: number }
   | { type: 'bossIn'; kind: BossKind }
+  | { type: 'bossRound'; kind: BossKind; x: number; y: number; round: number }
   | { type: 'bossDead'; kind: BossKind; x: number; y: number }
   | { type: 'tag'; player: number; x: number; y: number }
   | { type: 'death'; player: number; x: number; y: number }
