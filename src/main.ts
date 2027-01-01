@@ -1,40 +1,28 @@
 import '@fontsource/kanit/latin-800-italic.css';
 import '@fontsource/kanit/latin-700-italic.css';
-import { AudioEngine } from './audio/audio.ts';
-import { botInput, makeBot, SKILLED } from './core/bot.ts';
-import { endless } from './core/modes.ts';
-import { DEFAULT_KEYS } from './core/save.ts';
-import { Renderer } from './render/renderer.ts';
-import { DEFAULT_LOOK } from './render/look.ts';
-import { RunInput } from './ui/input.ts';
-import { Session } from './ui/session.ts';
+import '@fontsource/kanit/latin-700.css';
+import '@fontsource/barlow/latin-500.css';
+import '@fontsource/barlow/latin-600.css';
+import './style.css';
+import { App } from './ui/app.ts';
+import { badSaveScreen, titleScreen } from './ui/screens.ts';
+import { helpScreen } from './ui/screens-more.ts';
+import { crash, guard } from './ui/crash.ts';
 
-// Phase 1: one arena, drifters only, straight into play.
-const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-const renderer = new Renderer(canvas);
-renderer.setLook(DEFAULT_LOOK);
-const audio = new AudioEngine();
-const q = new URLSearchParams(location.search);
-const cfg = endless(Number(q.get('seed') ?? 3));
-if (!q.has('all')) cfg.waves!.weights = { drifter: 1 };
-const size = (): void => renderer.resize(innerWidth, innerHeight, devicePixelRatio);
-addEventListener('resize', size);
-size();
-canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;touch-action:none';
-document.body.style.margin = '0';
-let session: Session;
-const input = new RunInput(canvas, DEFAULT_KEYS, 1, {
-  spark: (i) => renderer.toScreen(session.world.players[i].x, session.world.players[i].y),
-  pause: () => { session.paused = !session.paused; },
-  restart: () => start(),
-  wake: () => { audio.unlock(); audio.play('run'); },
-});
-function start(): void {
-  const bot = makeBot(SKILLED, 5);
-  session = new Session({ cfg, renderer, audio, input, assist: 'light', driver: q.has('bot') ? (w) => [botInput(bot, w)] : undefined });
-  Object.assign(window, { session, renderer });
+async function boot(): Promise<void> {
+  const root = document.querySelector<HTMLElement>('#app')!;
+  const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
+  if (!canvas.getContext('2d')) throw new Error('This browser cannot draw on a canvas.');
+  // The fonts are bundled; wait briefly so the canvas text uses them, but never block the game on them.
+  await Promise.race([
+    Promise.all(['italic 800 20px Kanit', 'italic 700 20px Kanit', '700 20px Kanit', '500 16px Barlow'].map((f) => document.fonts.load(f))).catch(() => undefined),
+    new Promise((r) => setTimeout(r, 1500)),
+  ]);
+  const app = new App(root, canvas, { home: titleScreen, help: helpScreen, badSave: badSaveScreen });
+  document.querySelector('#loading')?.remove();
+  Object.assign(window, { dashline: app });
+  app.start();
 }
-start();
-let last = performance.now();
-const loop = (t: number): void => { session.frame((t - last) / 1000); last = t; requestAnimationFrame(loop); };
-requestAnimationFrame(loop);
+
+guard();
+boot().catch(crash);

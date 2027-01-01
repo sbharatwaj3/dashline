@@ -11,6 +11,18 @@
   <body>
     <canvas id="game" aria-label="Dashline arena"></canvas>
     <div id="app"></div>
+    <div id="loading" role="status">
+      <style>
+        html, body { margin: 0; background: #050822; }
+        #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; background: #050822; color: #aab4ee; font: 600 16px system-ui, sans-serif; text-align: center; }
+        #loading i { display: block; width: 180px; height: 4px; overflow: hidden; }
+        #loading i::before { content: ''; display: block; width: 60px; height: 4px; background: #5ef2ff; animation: slide 0.9s ease-in-out infinite; }
+        @keyframes slide { from { transform: translateX(-60px); } to { transform: translateX(180px); } }
+        @media (prefers-reduced-motion: reduce) { #loading i::before { animation: none; width: 100%; } }
+      </style>
+      <i></i>Loading Dashline
+    </div>
+    <noscript><p style="color: #fff; position: relative; padding: 24px; font-family: sans-serif">Dashline needs JavaScript. Turn it on and reload.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

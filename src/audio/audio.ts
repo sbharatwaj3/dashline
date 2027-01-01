@@ -205,6 +205,7 @@ export class AudioEngine {
         case 'tag': this.kick(out, t, 1, 240, 50, 0.3); this.note(out, 'square', 660, t, 0.25, 0.1, 0.002, 2000, 220); break;
         case 'death': this.hiss(out, t, 0.6, 1800, 0.5, 120); this.note(out, 'sawtooth', 320, t, 0.8, 0.2, 0.004, 1600, 40); break;
         case 'bossIn': this.kind = 'boss'; this.startHum(); this.kick(out, t, 1, 90, 28, 0.9); break;
+        case 'bossRound': this.kick(out, t, 1, 160, 30, 0.6); this.hiss(out, t, 0.5, 1600, 0.45, 150); break;
         case 'bossDead': this.stopHum(); this.kind = 'run'; this.hiss(out, t, 1, 2500, 0.6, 90); this.kick(out, t, 1, 200, 24, 1); break;
         case 'over': this.stopHum(); if (e.reason !== 'dead') [0, 3, 7, 12].forEach((d, i) => this.note(out, 'triangle', hz(69 + d), t + i * 0.09, 0.5, 0.15)); break;
         default: break;

@@ -65,7 +65,11 @@ export class RunInput {
   private want(i: number, now = performance.now()): void { this.players[i].wantAt = now; this.hooks.wake(); }
 
   private keyDown(e: KeyboardEvent): void {
-    if (!this.active || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!this.active) {
+      if (!e.repeat && e.code !== 'Escape' && this.keys.pause.includes(e.code)) this.hooks.pause();
+      return;
+    }
     const two = this.players.length === 2;
     const k = this.keys;
     if (k.pause.includes(e.code) || e.code === 'Escape') { e.preventDefault(); this.hooks.pause(); return; }

@@ -22,6 +22,8 @@ export interface SessionOptions {
   onEvents?: (events: readonly GameEvent[], w: World) => void;
   onFrame?: (w: World) => void;
   ambient?: boolean;
+  /** Show the run without sound (replays). */
+  mute?: boolean;
 }
 
 /** One run on screen: steps the world at a fixed rate, and passes events to picture and sound. */
@@ -55,7 +57,7 @@ export class Session {
       }
       renderer.update(dt, w);
       const p = w.players[0];
-      if (!this.o.ambient) this.o.audio.mood(Math.max(...w.players.map((q) => q.chain)), w.scale < 1 && p.bullet > 0);
+      if (!this.o.ambient && !this.o.mute) this.o.audio.mood(Math.max(...w.players.map((q) => q.chain)), w.scale < 1 && p.bullet > 0);
     }
     const g = this.o.ghost;
     const gi = Math.floor(Math.max(0, w.tick - 1) / GHOST_EVERY) * 2;
@@ -85,7 +87,7 @@ export class Session {
     if (w.tick % GHOST_EVERY === 1) this.path.push(Math.round(w.players[0].x), Math.round(w.players[0].y));
     if (w.events.length) {
       this.o.renderer.consume(w.events, w);
-      if (!this.o.ambient) this.o.audio.events(w.events, w);
+      if (!this.o.ambient && !this.o.mute) this.o.audio.events(w.events, w);
       this.o.onEvents?.(w.events, w);
     }
   }
