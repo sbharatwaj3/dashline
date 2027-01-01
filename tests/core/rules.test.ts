@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { makeBoss, weakPoints, weakPos, BOSSES, isAngry } from '../../src/core/bosses.ts';
 import { TUNE } from '../../src/core/constants.ts';
 import { BASE, killPoints, labelFor, MAX_SCORE, MEDAL_SCORE, medalFor, medalRank, multiplier, toScore, UNBROKEN_CHAIN, type Medal } from '../../src/core/scoring.ts';
-import { step } from '../../src/core/sim.ts';
+import { createWorld, step } from '../../src/core/sim.ts';
 import type { BossKind, EnemyKind } from '../../src/core/types.ts';
 import { dash, lab, of, put, run } from './helpers.ts';
 
@@ -61,35 +61,33 @@ describe('medals', () => {
   });
 });
 
-describe('second chance', () => {
+describe('spare needles', () => {
   const chainTo = (n: number): ReturnType<typeof lab> => {
     const w = lab(), p = w.players[0];
     for (let i = 0; i < n; i++) { const d = i % 2 ? Math.PI : 0; put(w, 'drifter', p.x + Math.cos(d) * 120, p.y); dash(w, d); }
     return w;
   };
-  it('is earned at a 15 chain, not before', () => {
-    expect(chainTo(TUNE.shieldChain - 1).players[0].shield).toBe(false);
-    expect(chainTo(TUNE.shieldChain).players[0].shield).toBe(true);
+  it('a solo run starts with the full set, versus with none', () => {
+    const cfg = lab().cfg;
+    expect(createWorld(cfg).players[0].spare).toBe(TUNE.spares);
+    expect(createWorld({ ...cfg, players: 2 }).players.map((p) => p.spare)).toEqual([0, 0]);
   });
-  it('saves you once, breaks the chain and pushes enemies away', () => {
-    const w = chainTo(15), p = w.players[0];
+  it('one is won back at every 15 in a chain, not before, and never more than the full set', () => {
+    expect(chainTo(TUNE.mendChain - 1).players[0].spare).toBe(0);
+    expect(chainTo(TUNE.mendChain).players[0].spare).toBe(1);
+    expect(chainTo(TUNE.mendChain * (TUNE.spares + 1)).players[0].spare).toBe(TUNE.spares);
+  });
+  it('saves you, breaks the chain and pushes enemies away', () => {
+    const w = chainTo(TUNE.mendChain), p = w.players[0];
     run(w, 30);
     p.iframes = 0;
     const e = put(w, 'drifter', p.x + 10, p.y);
     const ev = run(w, 40);
-    expect(of(ev, 'shieldUsed')).toHaveLength(1);
-    expect(p).toMatchObject({ alive: true, shield: false, shieldUsed: true, chain: 0 });
+    expect(of(ev, 'torn')).toHaveLength(1);
+    expect(p).toMatchObject({ alive: true, spare: 0, torn: true, chain: 0 });
     expect(Math.abs(e.x - p.x)).toBeGreaterThan(60);
   });
-  it('cannot be earned twice in a run', () => {
-    const w = chainTo(15), p = w.players[0];
-    p.shield = false;
-    p.shieldUsed = true;
-    for (let i = 0; i < 20; i++) { const d = i % 2 ? Math.PI : 0; put(w, 'drifter', p.x + Math.cos(d) * 120, p.y); dash(w, d); }
-    expect(p.chain).toBeGreaterThanOrEqual(30);
-    expect(p.shield).toBe(false);
-  });
-  it('without it, one hit ends the run', () => {
+  it('with none left, one hit ends the run', () => {
     const w = lab();
     put(w, 'drifter', 605, 400);
     step(w);

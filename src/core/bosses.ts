@@ -7,14 +7,14 @@ import type { Boss, BossKind, SpawnKind, WeakPoint, World } from './types.ts';
 export interface BossDef { name: string; r: number; points: number; rounds: number; reach: number; spin: number; speed: number; adds: SpawnKind[]; addEvery: number; tip: string }
 
 export const BOSSES: Record<BossKind, BossDef> = {
-  bulwark: { name: 'Bulwark', r: 58, points: 3, rounds: 4, reach: 96, spin: 0.45, speed: 30, adds: ['drifter', 'drifter', 'drifter'], addEvery: 3.4, tip: 'Three corners, four rounds. Slice the glowing number.' },
+  bulwark: { name: 'Bulwark', r: 58, points: 3, rounds: 3, reach: 96, spin: 0.45, speed: 30, adds: ['drifter', 'drifter', 'drifter'], addEvery: 3.4, tip: 'Three corners, three rounds. Slice the glowing number.' },
   pinwheel: { name: 'Pinwheel', r: 52, points: 5, rounds: 3, reach: 108, spin: 0.7, speed: 24, adds: ['drifter', 'drifter', 'splitter'], addEvery: 3.6, tip: 'It spins and spits orbs. Slice the orbs to stay up.' },
-  lodestone: { name: 'Lodestone', r: 56, points: 6, rounds: 3, reach: 112, spin: -0.5, speed: 26, adds: ['drifter', 'splitter', 'drifter', 'charger'], addEvery: 3.6, tip: 'It bends your dash. Aim wide.' },
-  axiom: { name: 'Axiom', r: 66, points: 8, rounds: 3, reach: 124, spin: 0.55, speed: 34, adds: ['drifter', 'drifter', 'splitter', 'drifter'], addEvery: 3.2, tip: 'Eight points, three times. After the first round it charges.' },
+  lodestone: { name: 'Lodestone', r: 50, points: 4, rounds: 2, reach: 106, spin: -0.28, speed: 12, adds: ['drifter', 'drifter', 'splitter'], addEvery: 3, tip: 'It bends your dash. Aim wide.' },
+  axiom: { name: 'Axiom', r: 66, points: 8, rounds: 2, reach: 124, spin: 0.55, speed: 34, adds: ['drifter', 'drifter', 'splitter', 'drifter'], addEvery: 3.2, tip: 'Eight points, twice. In the second round it charges.' },
 };
 
 /** How far to hop around the rim between points. Later rounds use a different order. */
-const HOPS: Record<BossKind, readonly number[]> = { bulwark: [1, 2, 1], pinwheel: [2, 1], lodestone: [1, 5], axiom: [3, 5] };
+const HOPS: Record<BossKind, readonly number[]> = { bulwark: [1, 2, 1], pinwheel: [2, 1], lodestone: [1, 3], axiom: [3, 5] };
 
 export function weakPoints(kind: BossKind, round: number): WeakPoint[] {
   const d = BOSSES[kind], hops = HOPS[kind], hop = hops[round % hops.length];

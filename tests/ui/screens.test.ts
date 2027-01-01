@@ -31,7 +31,7 @@ const frames = (n: number, dt = 1 / 60): void => { for (let i = 0; i < n; i++) a
 /** Let a bot play the current run until its results show. */
 const finishRun = (): void => {
   const s = app.top.session!(), b = makeBot(PERFECT, 3);
-  s.o.driver = (w) => [botInput(b, w), null];
+  s.o.driver = (w) => { w.players[0].spare = 0; return [botInput(b, w), null]; };
   for (let i = 0; i < 4000 && app.top.name === 'game'; i++) app.frame(0.1);
 };
 
@@ -228,7 +228,8 @@ describe('results', () => {
     finishRun();
     click('[data-act="again"]');
     expect(app.top.name).toBe('game');
-    click('.overlay [data-first]');
+    // Another try starts at once, with no card in the way.
+    expect(app.top.session!().paused).toBe(false);
     finishRun();
     click('[data-act="menu"]');
     expect(app.top.name).toBe('title');

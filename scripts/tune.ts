@@ -21,7 +21,7 @@ for (const [name, skill, tries] of [['perfect', PERFECT, 1], ['skilled', SKILLED
       runs++;
       if (w.over === 'dead') { died++; if (name === 'perfect') console.log('  died', addDays(EPOCH, d), 'level', (d % 7) + 1, w.cfg.arena.layout, w.cfg.arena.twists.join(), w.time.toFixed(1)); }
       const s = toScore(p.raw);
-      const m = medalFor(s, p.bestChain, p.shieldUsed);
+      const m = medalFor(s, p.bestChain, p.torn);
       if (rank.indexOf(m) > rank.indexOf(best)) best = m;
       score = Math.max(score, s);
       chains.push(p.bestChain); raws.push(p.raw); times.push(w.time); reals.push(w.tick / 120); dashes.push(p.bestChainDashes);

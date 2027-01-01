@@ -43,15 +43,15 @@ function advice(r: RunResult, w: World): string {
   if (r.mode === 'campaign' && r.stage) {
     const s = STAGES[r.stage - 1];
     if (!r.stars) return s.boss ? 'Use the small ones to stay in the air, then cut the glowing point.' : s.tip;
-    return r.stars === 3 ? 'All three stars. Nothing left to prove here.' : r.chain < s.star ? `Reach a ${s.star} chain for another star.` : 'Clear it without the second chance for another star.';
+    return r.stars === 3 ? 'All three stars. Nothing left to prove here.' : r.chain < s.star ? `Reach a ${s.star} chain for another star.` : 'Clear it without breaking a needle for another star.';
   }
   if (r.medal === 'unbroken') return 'The rarest medal there is.';
   if (p.dashes > 6 && p.misses / p.dashes > 0.4) return 'Lots of dashes hit nothing. Wait for the white marks before you go.';
   if (r.medal === 'none') return `Bronze starts at ${num(MEDAL_SCORE.bronze)}. Longer chains are worth far more than single kills.`;
   if (r.medal === 'bronze') return `Silver starts at ${num(MEDAL_SCORE.silver)}. Lines of enemies are worth waiting for.`;
   if (r.medal === 'silver') return `Gold starts at ${num(MEDAL_SCORE.gold)}. Plan the next line while time is slow.`;
-  if (r.score >= MEDAL_SCORE.unbroken && p.shieldUsed && r.chain >= UNBROKEN_CHAIN) return 'So close. Unbroken needs a run without the second chance.';
-  return `Unbroken needs ${num(MEDAL_SCORE.unbroken)}, a ${UNBROKEN_CHAIN} chain and no second chance.`;
+  if (r.score >= MEDAL_SCORE.unbroken && p.torn && r.chain >= UNBROKEN_CHAIN) return 'So close. Unbroken means not one broken needle.';
+  return `Unbroken needs ${num(MEDAL_SCORE.unbroken)}, a ${UNBROKEN_CHAIN} chain and no broken needles.`;
 }
 
 export function resultsScreen({ world, result: r, again }: Args): Make {

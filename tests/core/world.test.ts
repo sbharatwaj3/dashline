@@ -203,7 +203,7 @@ describe('scores in real runs', () => {
       const cfg = daily(keyOfDayNumber(i)).config, w = createWorld(cfg), b = makeBot(i % 2 ? PERFECT : SKILLED, i);
       while (!w.over) step(w, [botInput(b, w)]);
       const p = w.players[0], s = toScore(p.raw);
-      if (medalFor(s, p.bestChain, p.shieldUsed) === 'unbroken') { expect(p.bestChain).toBeGreaterThanOrEqual(40); expect(p.shieldUsed).toBe(false); expect(s).toBeGreaterThanOrEqual(800_000); }
+      if (medalFor(s, p.bestChain, p.torn) === 'unbroken') { expect(p.bestChain).toBeGreaterThanOrEqual(40); expect(p.torn).toBe(false); expect(s).toBeGreaterThanOrEqual(800_000); }
     }
   });
 });

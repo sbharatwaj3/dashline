@@ -23,6 +23,8 @@ export interface RunSpec {
   key?: DayKey;
   stage?: number;
   speed?: number;
+  /** Go straight in, without the opening card: used for another try. */
+  quick?: boolean;
 }
 
 /** Start a run. Results, pause and restarts are all handled from here. */
@@ -46,7 +48,7 @@ class GameScreen {
   private mid = h('div', { class: 'hud-time' });
   private bar = h('div', { class: 'hud-bar' });
   private boss = h('div', { class: 'hud-boss', hidden: true });
-  private chance = h('div', { class: 'hud-chance' });
+  private chance = h('div', { class: 'hud-chance', role: 'img' });
   private overlay = h('div', { class: 'overlay' });
   private lesson = h('div', { class: 'lesson', hidden: true });
   private shown = 0;
@@ -66,7 +68,7 @@ class GameScreen {
     this.input = new RunInput(app.canvas, app.save.settings.keys, two ? 2 : 1, {
       spark: (i) => { const p = this.session.world.players[i]; return app.renderer.toScreen(p.x, p.y); },
       pause: () => this.pause(),
-      restart: () => { if (this.phase === 'play' && this.canRestart()) this.begin(); },
+      restart: () => { if (this.phase === 'play' && this.canRestart()) this.again(); },
       wake: () => { if (this.phase === 'ready') this.launch(); },
     });
     const blur = (): void => { if (this.phase === 'play' || this.phase === 'count') this.pause(); };
@@ -81,6 +83,7 @@ class GameScreen {
       dispose: () => { this.input.dispose(); document.removeEventListener('visibilitychange', hide); removeEventListener('blur', blur); app.audio.stopHum(); app.renderer.topInset = app.renderer.bottomInset = 0; },
     };
     this.begin();
+    if (spec.quick) this.launch();
   }
 
   private applyLook(): void { this.session.speed = this.spec.speed ?? 1; }
@@ -126,6 +129,8 @@ class GameScreen {
     this.hud(this.session.world);
   }
 
+  private again(): void { this.begin(); this.launch(); }
+
   private launch(): void {
     if (this.phase !== 'ready') return;
     this.app.audio.unlock();
@@ -157,7 +162,7 @@ class GameScreen {
     this.overlay.replaceChildren(h('div', { class: 'card', role: 'dialog', 'aria-label': 'Paused' },
       h('h2', {}, 'Paused'),
       h('button', { class: 'btn primary', 'data-first': true, 'data-act': 'resume', onclick: () => (wasReady ? this.begin() : this.resume()) }, 'Resume'),
-      h('button', { class: 'btn', 'data-act': 'restart', disabled: !again, onclick: () => this.begin() }, daily ? 'Restart (new try)' : 'Restart'),
+      h('button', { class: 'btn', 'data-act': 'restart', disabled: !again, onclick: () => this.again() }, daily ? 'Restart (new try)' : 'Restart'),
       h('button', { class: 'btn', onclick: () => this.app.push(settingsScreen) }, 'Settings'),
       h('button', { class: 'btn', onclick: () => this.app.openHelp() }, 'Help'),
       h('button', { class: 'btn', 'data-nav': 'menu', onclick: () => this.leave() }, tut ? 'Skip tutorial' : 'Menu'),
@@ -272,9 +277,11 @@ class GameScreen {
       if (Math.abs(s - this.shown) < 12) this.shown = s;
       setText(this.score, num(this.shown));
       setText(this.chainBox, p.chain > 1 ? `chain ${p.chain}  x${multiplier(p.chain).toFixed(1)}` : p.bestChain ? `best chain ${p.bestChain}` : '');
-      const label = p.shield ? 'Second chance ready' : p.shieldUsed ? 'Second chance used' : `Second chance at ${TUNE.shieldChain} chain`;
-      setText(this.chance, label);
-      this.chance.className = `hud-chance${p.shield ? ' on' : p.shieldUsed ? ' used' : ''}`;
+      if (!c.invincible && this.chance.dataset.n !== String(p.spare)) {
+        this.chance.dataset.n = String(p.spare);
+        this.chance.setAttribute('aria-label', p.spare ? `${p.spare} spare ${p.spare === 1 ? 'needle' : 'needles'}` : 'Last needle');
+        this.chance.replaceChildren(h('span', {}, p.spare ? 'Spares' : 'Last needle'), ...Array.from({ length: TUNE.spares }, (_, i) => h('i', { class: i < p.spare ? 'on' : '' })));
+      }
     }
     const g = c.goal;
     let fill = 0;
@@ -304,7 +311,7 @@ class GameScreen {
       app.go(tutorialDone);
       return;
     }
-    const again: Make = gameScreen(spec);
+    const again: Make = gameScreen({ ...spec, quick: true });
     if (c.players === 2) {
       app.replace(versusResults(w, again));
       return;
@@ -314,9 +321,9 @@ class GameScreen {
     const stage = spec.stage ? STAGES[spec.stage - 1] : null;
     const r: RunResult = {
       mode: c.mode, key: spec.key ?? null, stage: spec.stage ?? null,
-      stars: stage ? starsFor(stage, w.over === 'goal', p.shieldUsed, p.bestChain) : 0,
+      stars: stage ? starsFor(stage, w.over === 'goal', p.torn, p.bestChain) : 0,
       score, chain: p.bestChain, kills: p.kills, multi: p.bestMulti, dashes: p.dashes, slices: p.slices,
-      medal: c.mode === 'campaign' || c.mode === 'practice' || c.mode === 'bossrush' ? 'none' : medalFor(score, p.bestChain, p.shieldUsed),
+      medal: c.mode === 'campaign' || c.mode === 'practice' || c.mode === 'bossrush' ? 'none' : medalFor(score, p.bestChain, p.torn),
       reason: w.over ?? 'dead', seconds: Math.round(w.time * 10) / 10, note: spec.title, ghost: c.mode === 'daily' ? session.path : null,
     };
     app.replace(resultsScreen({ world: w, result: r, again }));

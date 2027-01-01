@@ -198,8 +198,8 @@ export class AudioEngine {
         case 'land': if (!e.hit) this.note(out, 'sine', 120, t, 0.12, 0.2, 0.002, 0, 70); break;
         case 'grounded': if (e.chain >= 3) this.note(out, 'triangle', 300, t, 0.3, 0.14, 0.004, 0, 110); break;
         case 'ready': this.note(out, 'sine', 880, t, 0.07, 0.08); break;
-        case 'shieldEarned': [0, 4, 7, 12].forEach((d, i) => this.note(out, 'triangle', hz(69 + d), t + i * 0.07, 0.3, 0.16)); break;
-        case 'shieldUsed': this.kick(out, t, 1, 260, 32, 0.5); this.hiss(out, t, 0.45, 900, 0.5, 200); break;
+        case 'mended': [0, 4, 7, 12].forEach((d, i) => this.note(out, 'triangle', hz(69 + d), t + i * 0.07, 0.3, 0.16)); break;
+        case 'torn': this.kick(out, t, 1, 260, 32, 0.5); this.hiss(out, t, 0.45, 900, 0.5, 200); break;
         case 'windup': this.note(out, 'sawtooth', 180, t, 0.35, 0.05, 0.05, 1200, 420); break;
         case 'shoot': this.note(out, 'sine', 620, t, 0.16, 0.1, 0.002, 0, 210); break;
         case 'tag': this.kick(out, t, 1, 240, 50, 0.3); this.note(out, 'square', 660, t, 0.25, 0.1, 0.002, 2000, 220); break;

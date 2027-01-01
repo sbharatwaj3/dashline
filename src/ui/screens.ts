@@ -80,7 +80,7 @@ const campaignScreen: Make = (app) => {
     const s = STAGES[n - 1], rec = app.save.stages[n], open = stageOpen(app.save, n);
     grid.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stage === String(n))));
     info.replaceChildren(h('span', { class: 'dim' }, s.boss ? `Boss ${n / 5}` : `Stage ${n}`), h('h2', {}, s.name), h('p', {}, s.tip),
-      h('ul', { class: 'goals' }, h('li', { class: (rec?.stars ?? 0) > 0 ? 'on' : '' }, goalText(s.goal)), h('li', {}, 'Without using a second chance'), h('li', {}, `With a ${s.star} chain`)),
+      h('ul', { class: 'goals' }, h('li', { class: (rec?.stars ?? 0) > 0 ? 'on' : '' }, goalText(s.goal)), h('li', {}, 'Without breaking a needle'), h('li', {}, `With a ${s.star} chain`)),
       h('p', { class: 'dim' }, rec?.best ? `Best ${num(rec.best)}, ${rec.stars} of 3 stars` : 'Not cleared yet'),
       h('button', { class: 'btn primary big', 'data-act': 'start', disabled: !open, onclick: () => app.replace(gameScreen(stageSpec(n, () => stageConfig(s)))) }, open ? 'Start' : `Clear stage ${n - 1} first`));
   };
@@ -139,14 +139,14 @@ const practiceScreen: Make = (app) => {
     const bs = list.map(([v, name]) => h('button', { class: 'seg', 'aria-pressed': String(get() === v), 'data-value': String(v), onclick: () => { set(v); bs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === String(v)))); } }, name));
     return h('div', { class: 'choice' }, h('span', {}, label), h('div', { class: 'segs', role: 'group', 'aria-label': label }, ...bs));
   };
-  const start = h('button', { class: 'btn primary big', 'data-act': 'start', 'data-first': true, disabled: !o.kinds.length, onclick: () => { last = structuredClone(o); app.replace(gameScreen({ cfg: () => practice(o, app.randomSeed()), title: 'Practice', brief: [o.invincible ? 'You cannot fall here. Pause when you are done.' : 'One hit ends it, like the real thing.'], speed: o.speed })); } }, 'Start');
+  const start = h('button', { class: 'btn primary big', 'data-act': 'start', 'data-first': true, disabled: !o.kinds.length, onclick: () => { last = structuredClone(o); app.replace(gameScreen({ cfg: () => practice(o, app.randomSeed()), title: 'Practice', brief: [o.invincible ? 'You cannot fall here. Pause when you are done.' : 'Three needles, like the real thing.'], speed: o.speed })); } }, 'Start');
   return page(app, 'practice', 'Practice', null, h('div', { class: 'panel' },
     h('h2', {}, 'Enemies'), h('div', { class: 'picks' }, ...kinds),
     choice('Time', [[0.25, '25%'], [0.5, '50%'], [0.75, '75%'], [1, 'Full speed']], () => o.speed, (v) => { o.speed = v; }),
     choice('Wave size', [[3, 'Small'], [5, 'Medium'], [9, 'Large']], () => o.size, (v) => { o.size = v; }),
     choice<Layout>('Arena', LAYOUTS.map((l) => [l, l[0].toUpperCase() + l.slice(1)] as const), () => o.layout, (v) => { o.layout = v; }),
     choice<Twist>('Twist', (Object.keys(TWIST_INFO) as Twist[]).map((t) => [t, TWIST_INFO[t].name] as const), () => o.twist, (v) => { o.twist = v; }),
-    choice('Hits', [[1, 'Cannot fall'], [0, 'One hit ends it']], () => (o.invincible ? 1 : 0), (v) => { o.invincible = !!v; }),
+    choice('Hits', [[1, 'Cannot fall'], [0, 'Three needles']], () => (o.invincible ? 1 : 0), (v) => { o.invincible = !!v; }),
     start));
 };
 

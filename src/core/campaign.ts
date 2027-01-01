@@ -30,20 +30,20 @@ const ROWS: Row[] = [
   ['Stay up', 'Each kill refills your dash. Reach a 12 chain.', chain(12), 'islands', 'none', 1.5, { drifter: 4, splitter: 1.5 }, null, 18],
   ['Here it comes', 'Chargers flash, then rush in a straight line. Step off the line.', kills(30), 'pillars', 'none', 2, { drifter: 5, charger: 1.3 }, null, 14],
   ['Bulwark', BOSSES.bulwark.tip, boss, 'open', 'none', 2, {}, 'bulwark', 12],
-  ['Watch your back', 'Shields block the front. Dash past, then cut from behind.', kills(35), 'open', 'none', 2.5, { drifter: 4, shield: 2 }, null, 12],
-  ['Slow rain', 'Turrets fire slow orbs. Dash through them for points.', survive(45), 'gates', 'none', 3, { drifter: 4, splitter: 1, turret: 2 }, null, 14],
-  ['Springboard', TWIST_INFO.pads.tip, kills(55), 'open', 'pads', 3, { drifter: 4, splitter: 2, charger: 1 }, null, 20],
-  ['Crowded room', 'Everything so far, all at once. Reach a 20 chain.', chain(20), 'lanes', 'none', 3, { drifter: 5, splitter: 2, charger: 1, shield: 1, turret: 0.7 }, null, 26],
+  ['Watch your back', 'Shields block the front. Dash past, then cut from behind.', kills(26), 'open', 'none', 2, { drifter: 5, shield: 1.3 }, null, 12],
+  ['Slow rain', 'Turrets fire slow orbs. Dash through them for points.', survive(25), 'gates', 'none', 2, { drifter: 6, splitter: 1, turret: 1.1 }, null, 14],
+  ['Springboard', TWIST_INFO.pads.tip, kills(50), 'open', 'pads', 3, { drifter: 4, splitter: 2, charger: 1 }, null, 20],
+  ['Crowded room', 'Everything so far, all at once. Slice 36.', kills(36), 'islands', 'none', 2.5, { drifter: 6, splitter: 2, charger: 1, shield: 0.4, turret: 0.4 }, null, 20],
   ['Pinwheel', BOSSES.pinwheel.tip, boss, 'open', 'none', 3.5, {}, 'pinwheel', 16],
   ['Strange pull', 'Magnets bend your dash. Cut them first, or use the curve.', kills(50), 'open', 'none', 3.5, { drifter: 5, magnet: 2, splitter: 1 }, null, 16],
-  ['Lights out', TWIST_INFO.dark.tip, survive(50), 'pillars', 'dark', 3.5, { drifter: 5, splitter: 2, charger: 1 }, null, 16],
+  ['Lights out', TWIST_INFO.dark.tip, survive(30), 'pillars', 'dark', 2.5, { drifter: 6, splitter: 2, charger: 0.7 }, null, 16],
   ['One bright side', 'Elites have one glowing side. Wait for it to turn to you.', kills(45), 'islands', 'none', 4, { drifter: 5, elite: 1.5, splitter: 1 }, null, 18],
-  ['Closing in', TWIST_INFO.shrink.tip, survive(60), 'open', 'shrink', 4, { drifter: 5, splitter: 2, charger: 1.5, shield: 1 }, null, 20],
+  ['Closing in', TWIST_INFO.shrink.tip, survive(32), 'open', 'shrink', 3.5, { drifter: 6, splitter: 2, charger: 1, shield: 0.7 }, null, 20],
   ['Lodestone', BOSSES.lodestone.tip, boss, 'open', 'none', 4.5, {}, 'lodestone', 18],
   ['Feather weight', TWIST_INFO.drift.tip, kills(60), 'open', 'drift', 4.5, { drifter: 5, splitter: 2, charger: 1, turret: 1 }, null, 20],
-  ['Crossfire', 'Turrets cover the gaps. Keep moving.', survive(60), 'corners', 'none', 5, { drifter: 5, turret: 2.5, shield: 1.2, splitter: 1 }, null, 22],
-  ['Long flight', 'Reach a 30 chain without touching the ground.', chain(30), 'open', 'pads', 5, { drifter: 6, splitter: 3, charger: 1, magnet: 0.5 }, null, 40],
-  ['Full spectrum', 'Every shape there is. Slice 80.', kills(80), 'pillars', 'none', 6, { drifter: 5, splitter: 2, charger: 1.5, shield: 1.3, turret: 1, magnet: 0.8, elite: 0.8 }, null, 26],
+  ['Crossfire', 'Turrets cover the gaps. Keep moving.', survive(38), 'corners', 'none', 4, { drifter: 6, turret: 1.5, shield: 0.8, splitter: 1 }, null, 22],
+  ['Long flight', 'Reach a 22 chain without touching the ground.', chain(22), 'open', 'pads', 5, { drifter: 6, splitter: 3, charger: 1, magnet: 0.5 }, null, 30],
+  ['Full spectrum', 'Every shape there is. Slice 45.', kills(45), 'pillars', 'none', 4.5, { drifter: 6, splitter: 2, charger: 1.3, shield: 0.9, turret: 0.8, magnet: 0.6, elite: 0.6 }, null, 26],
   ['Axiom', BOSSES.axiom.tip, boss, 'open', 'none', 6, {}, 'axiom', 24],
 ];
 
@@ -66,6 +66,6 @@ export function goalText(g: Goal): string {
   return 'Break the boss';
 }
 
-/** 1 star for clearing, 1 for not needing the second chance, 1 for the chain target. */
+/** 1 star for clearing, 1 for not being hit, 1 for the chain target. */
 export const starsFor = (s: Stage, cleared: boolean, usedSecond: boolean, bestChain: number): number =>
   cleared ? 1 + (usedSecond ? 0 : 1) + (bestChain >= s.star ? 1 : 0) : 0;

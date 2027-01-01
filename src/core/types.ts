@@ -130,9 +130,10 @@ export interface Player {
   iframes: number;
   stun: number;
   respawn: number;
-  shield: boolean;
-  shieldEarned: boolean;
-  shieldUsed: boolean;
+  /** Spare lives. A hit takes one; at zero the next hit ends the run. */
+  spare: number;
+  /** Took at least one hit this run. */
+  torn: boolean;
   raw: number;
   kills: number;
   multis: number;
@@ -157,8 +158,8 @@ export type GameEvent =
   | { type: 'pad'; player: number; x: number; y: number; pad: number }
   | { type: 'land'; player: number; hit: boolean }
   | { type: 'grounded'; player: number; chain: number }
-  | { type: 'shieldEarned'; player: number }
-  | { type: 'shieldUsed'; player: number; x: number; y: number }
+  | { type: 'mended'; player: number }
+  | { type: 'torn'; player: number; x: number; y: number }
   | { type: 'ready'; player: number }
   | { type: 'shoot'; x: number; y: number }
   | { type: 'windup'; x: number; y: number }

@@ -10,6 +10,7 @@ export function lab(over: Partial<RunConfig> = {}, twists: Twist[] = []): World 
   const arena = makeArena(makeRng(1), 'open', twists);
   const w = createWorld({ mode: 'endless', seed: 1, arena, waves: null, duration: null, goal: null, bosses: [], bullet: 0.7, invincible: false, players: 1, ...over });
   w.players[0].iframes = 0;
+  w.players[0].spare = 0;
   return w;
 }
 

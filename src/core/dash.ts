@@ -17,7 +17,7 @@ export function advance(w: World, f: Flight, s: number): 'ok' | 'stop' | 'pad' {
     const e = pulls[i];
     if (e.kind === 'magnet' && !e.dead) bend(f, e.x, e.y, TUNE.magnetRange, TUNE.magnetPull, s);
   }
-  if (w.boss && w.boss.kind === 'lodestone' && !w.boss.dead && w.boss.intro <= 0) bend(f, w.boss.x, w.boss.y, 330, 0.0034, s);
+  if (w.boss && w.boss.kind === 'lodestone' && !w.boss.dead && w.boss.intro <= 0) bend(f, w.boss.x, w.boss.y, 330, 0.0028, s);
 
   f.x += f.dx * s;
   f.y += f.dy * s;

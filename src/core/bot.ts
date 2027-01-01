@@ -124,12 +124,12 @@ function foresee(w: World, id: number, angle: number | null, ticks: number): { l
   const c = cloneWorld(w), p = c.players[id];
   const cmd: (number | null)[] = [null, null];
   let hit = false, landed = angle === null ? 0 : -1;
-  const used = p.shieldUsed;
+  const spare = p.spare;
   for (let t = 0; t < 400; t++) {
     cmd[id] = t === 0 ? angle : null;
     step(c, cmd);
     for (const e of c.events) if (e.type === 'land') { hit = e.hit; landed = 0; }
-    if (!p.alive || p.shieldUsed !== used || c.over === 'dead') return { lived: t, hit };
+    if (!p.alive || p.spare < spare || c.over === 'dead') return { lived: t, hit };
     // A miss leaves you stuck on the ground, so look further past it.
     if (landed >= 0 && c.hitstop <= 0 && ++landed > (hit ? 50 : ticks)) break;
     if (c.over) break;

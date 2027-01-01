@@ -36,7 +36,7 @@ It builds the game if needed, starts it on a free port on your own computer and 
 
 ## How to play
 
-Your dash cuts through everything it touches. Hit something and the dash comes back at once. Miss and you wait on the ground for 0.7 seconds. After a slice, time slows for up to 0.6 seconds so you can pick the next line. One touch ends the run.
+Your dash cuts through everything it touches. Hit something and the dash comes back at once. Miss and you wait on the ground for 0.6 seconds. After a slice, time slows for up to 0.6 seconds so you can pick the next line. A touch breaks your needle. You carry two spares, and every 15 in a chain wins one back.
 
 | | Aim | Dash | Pause |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ All keys can be changed in Settings. In Versus, player 1 uses the mouse or WASD 
 
 **Enemies.** Drifters float at you. Splitters break in two. Chargers flash, then rush down the marked lane. Shields only fall from behind. Turrets shoot slow orbs you can slice for points. Magnets bend your dash. Elites have one bright side.
 
-**Medals.** Bronze 150,000, silver 400,000, gold 650,000. Unbroken needs 800,000, a 40 chain and no second chance used.
+**Medals.** Bronze 150,000, silver 400,000, gold 650,000. Unbroken needs 800,000, a 40 chain and no broken needles.
 
 **Modes.** Daily (one arena per date, 3 tries), Campaign (20 stages, 4 bosses), Endless, Weekly, Boss rush, Versus, Practice, Archive.
 

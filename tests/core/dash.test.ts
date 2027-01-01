@@ -26,7 +26,7 @@ describe('the dash', () => {
   it('a miss starts the recharge and the dash is refused until it ends', () => {
     const w = lab();
     dash(w, 0);
-    expect(w.players[0].cooldown).toBeGreaterThan(0.6);
+    expect(w.players[0].cooldown).toBeGreaterThan(TUNE.recharge - 0.1);
     expect(canDash(w)).toBe(false);
     step(w, [0]);
     expect(w.players[0].dashing).toBe(false);

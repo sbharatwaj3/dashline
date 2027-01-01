@@ -1,12 +1,13 @@
 import type { AudioEngine } from '../audio/audio.ts';
-import { assistAngle, type Assist } from '../core/assist.ts';
+import { assistAngle, ASSIST_CONE, KEY_CONE, type Assist } from '../core/assist.ts';
 import { DT } from '../core/constants.ts';
 import { canDash, createWorld, step } from '../core/sim.ts';
 import type { GameEvent, RunConfig, World } from '../core/types.ts';
 import type { Renderer } from '../render/renderer.ts';
-import type { RunInput } from './input.ts';
+import type { Device, RunInput } from './input.ts';
 
 export const GHOST_EVERY = 12;
+const cone = (d: Device): number => (d === 'keys' ? KEY_CONE : ASSIST_CONE);
 
 export interface SessionOptions {
   cfg: RunConfig;
@@ -65,7 +66,7 @@ export class Session {
       alpha: this.paused ? 1 : this.acc / DT,
       ambient: this.o.ambient,
       ghost: g && gi + 1 < g.length ? { x: g[gi], y: g[gi + 1] } : null,
-      aims: input?.players.map((c, i) => ({ angle: assistAngle(w, i, c.angle, this.o.assist), show: c.device !== 'touch' || c.dragging })),
+      aims: input?.players.map((c, i) => ({ angle: assistAngle(w, i, c.angle, this.o.assist, cone(c.device)), show: c.device !== 'touch' || c.dragging })),
     });
     this.o.onFrame?.(w);
   }
@@ -80,7 +81,7 @@ export class Session {
       cmd = input.players.map((c, i) => {
         if (!input.wants(i) || !canDash(w, i)) return null;
         input.spend(i);
-        return assistAngle(w, i, c.angle, assist);
+        return assistAngle(w, i, c.angle, assist, cone(c.device));
       });
     }
     step(w, cmd);

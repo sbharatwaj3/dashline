@@ -14,7 +14,7 @@ function makePlayer(id: number, x: number, y: number): Player {
   return {
     id, x, y, px: x, py: y, vx: 0, vy: 0, alive: true, dashing: false, dx: 1, dy: 0, dashLeft: 0, dashExtra: 0, dashKills: 0, dashSlices: 0,
     dashInBullet: false, closeIds: [], lastPad: -1, cooldown: 0, airborne: false, hover: 0, bullet: 0, chain: 0, chainDashes: 0, chainStartTick: 0,
-    bestChain: 0, bestChainDashes: 0, bestFrom: 0, bestTo: 0, iframes: 0.5, stun: 0, respawn: 0, shield: false, shieldEarned: false, shieldUsed: false,
+    bestChain: 0, bestChainDashes: 0, bestFrom: 0, bestTo: 0, iframes: 0.5, stun: 0, respawn: 0, spare: 0, torn: false,
     raw: 0, kills: 0, multis: 0, bestMulti: 0, slices: 0, styles: 0, dashes: 0, misses: 0, tags: 0, deaths: 0,
   };
 }
@@ -22,6 +22,7 @@ function makePlayer(id: number, x: number, y: number): Player {
 export function createWorld(cfg: RunConfig): World {
   const s = cfg.arena.start;
   const players = cfg.players === 2 ? [makePlayer(0, s.x - 150, s.y), makePlayer(1, s.x + 150, s.y)] : [makePlayer(0, s.x, s.y)];
+  if (players.length === 1) players[0].spare = TUNE.spares;
   return {
     cfg, tick: 0, time: 0, rngState: makeRng(cfg.seed ^ 0x5eed), players, enemies: [], pending: [], orbs: [], boss: null, bossIndex: 0, bossGap: 0.6,
     bounds: boundsAt(cfg.arena, 0, cfg.duration), hitstop: 0, scale: 1, waveIndex: 0, waveClock: 0, nextId: 1, over: null, events: [], lines: [], marks: [], log: [],
@@ -232,10 +233,9 @@ function addChain(w: World, p: Player): void {
     p.bestFrom = p.chainStartTick;
     p.bestTo = w.tick;
   }
-  if (p.chain >= TUNE.shieldChain && !p.shieldEarned && w.cfg.players === 1) {
-    p.shieldEarned = true;
-    p.shield = true;
-    w.events.push({ type: 'shieldEarned', player: p.id });
+  if (p.chain % TUNE.mendChain === 0 && p.spare < TUNE.spares && w.cfg.players === 1) {
+    p.spare++;
+    w.events.push({ type: 'mended', player: p.id });
   }
 }
 
@@ -384,19 +384,19 @@ function hurt(w: World, p: Player): void {
   if (w.cfg.invincible) {
     p.iframes = 1;
     ground(w, p);
-    w.events.push({ type: 'shieldUsed', player: p.id, x: p.x, y: p.y });
+    w.events.push({ type: 'torn', player: p.id, x: p.x, y: p.y });
     shove(w, p, 150);
     return;
   }
-  if (p.shield) {
-    p.shield = false;
-    p.shieldUsed = true;
+  if (p.spare > 0) {
+    p.spare--;
+    p.torn = true;
     p.iframes = 1.5;
     p.cooldown = 0;
     ground(w, p);
     shove(w, p, 280);
     w.hitstop = 0.16;
-    w.events.push({ type: 'shieldUsed', player: p.id, x: p.x, y: p.y });
+    w.events.push({ type: 'torn', player: p.id, x: p.x, y: p.y });
     return;
   }
   p.alive = false;

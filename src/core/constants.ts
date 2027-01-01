@@ -12,8 +12,8 @@ export const TUNE = {
   dashReach: 250,
   dashSpeed: 2100,
   /** Generous slice radius: a near graze still counts as a hit. */
-  hitR: 21,
-  recharge: 0.7,
+  hitR: 23,
+  recharge: 0.6,
   /** Real seconds of slow motion after a slicing dash. */
   bulletMax: 0.6,
   /** Game seconds you keep floating once slow motion runs out. */
@@ -26,7 +26,9 @@ export const TUNE = {
   driftSpeed: 230,
   /** Fresh halves of a splitter slip past the dash that made them. */
   shardSlip: 0.16,
-  shieldChain: 15,
+  /** Spare lives at the start, and the most you can hold. Every `mendChain` slices in one chain wins one back. */
+  spares: 2,
+  mendChain: 15,
   spawnWarn: 0.75,
   spawnClear: 175,
   closeCall: 30,

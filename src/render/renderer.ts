@@ -192,16 +192,16 @@ export class Renderer {
           this.ring(p.x, p.y, 34, 14, this.trailColor(e.player), 0.25, 3);
           break;
         }
-        case 'shieldEarned': {
+        case 'mended': {
           const p = w.players[e.player];
           this.ring(p.x, p.y, 12, 120, '#ffffff', 0.7, 6);
-          this.float(p.x, p.y - 64, 'SECOND CHANCE EARNED', '#ffffff', 20);
+          this.float(p.x, p.y - 64, 'SPARE WON BACK', '#ffffff', 20);
           break;
         }
-        case 'shieldUsed':
+        case 'torn':
           this.ring(e.x, e.y, 20, 290, '#ffffff', 0.6, 10);
           this.burst(e.x, e.y, '#ffffff', calm ? 8 : 24, 500, 0, TAU, 8);
-          if (!w.cfg.invincible) this.float(e.x, e.y - 50, 'SAVED', '#ffffff', 26);
+          if (!w.cfg.invincible) this.float(e.x, e.y - 50, w.players[0].spare ? `${w.players[0].spare} SPARE LEFT` : 'LAST NEEDLE', '#ffffff', 26);
           this.bump(16);
           break;
         case 'tag':
@@ -792,14 +792,6 @@ export class Renderer {
     c.stroke();
     c.restore();
     c.globalAlpha = 1;
-    if (p.shield) {
-      c.strokeStyle = '#ffffff';
-      c.lineWidth = 2.5;
-      c.beginPath();
-      for (let j = 0; j < 6; j++) { const a = this.clock * 0.9 + (j * TAU) / 6; c[j ? 'lineTo' : 'moveTo'](x + Math.cos(a) * 22, y + Math.sin(a) * 22); }
-      c.closePath();
-      c.stroke();
-    }
     if (p.cooldown > 0 && !p.dashing) {
       // Recharge ring fills up.
       const k = 1 - p.cooldown / TUNE.recharge;

@@ -5,7 +5,9 @@ import { angleDiff } from './geom.ts';
 import type { World } from './types.ts';
 
 export type Assist = 'off' | 'light';
-export const ASSIST_CONE = 0.17;
+export const ASSIST_CONE = 0.2;
+/** Arrow keys only point eight ways, so the keyboard gets more help. */
+export const KEY_CONE = 0.42;
 
 /** Light aim assist: if an enemy is almost on your line, nudge the line onto it. Never turns more than the cone. */
 export function assistAngle(w: World, id: number, angle: number, assist: Assist, cone = ASSIST_CONE): number {

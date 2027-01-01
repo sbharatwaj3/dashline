@@ -120,7 +120,7 @@ export const helpScreen: Make = (app) => page(app, 'help', 'Help', null,
       h('p', {}, 'You are a spark. Your only move is a dash, and a dash cuts through everything it touches.'),
       h('p', {}, `Hit something and your dash comes back at once. Miss and you wait ${TUNE.recharge} seconds on the ground while they close in.`),
       h('p', {}, 'After a slice, time slows for a moment. The ring around your spark shows how long you have to pick the next line. When it empties, you touch the ground and the chain is over.'),
-      h('p', {}, `One touch from an enemy or an orb ends the run. Reach a ${TUNE.shieldChain} chain and you earn a second chance, once per run.`),
+      h('p', {}, `A touch from an enemy or an orb breaks your needle. You carry ${TUNE.spares} spares, and every ${TUNE.mendChain} in a chain wins one back. When the last one breaks, the run is over.`),
       h('button', { class: 'btn primary', 'data-act': 'tutorial', onclick: () => app.go(tutorialRun) }, app.stack.some((x) => x.name === 'game') ? 'Leave this run and replay the tutorial' : 'Replay the tutorial')),
     h('section', {}, h('h2', {}, 'Controls'),
       h('dl', { class: 'controls' },
@@ -134,7 +134,7 @@ export const helpScreen: Make = (app) => page(app, 'help', 'Help', null,
       h('p', {}, 'Each slice is multiplied by your chain, from x1 up to x5 at a 40 chain. Several slices in one dash add more. So do slices made during bullet time, and last-instant saves marked CLOSE.'),
       h('p', {}, 'Scores run from 0 to 1,000,000. The last stretch is the hardest.')),
     h('section', {}, h('h2', {}, 'Medals'),
-      h('div', { class: 'medal-list' }, ...MEDALS.filter((m): m is Exclude<Medal, 'none'> => m !== 'none').map((m) => h('div', {}, medalIcon(m), h('b', {}, MEDAL_NAME[m]), h('span', {}, m === 'unbroken' ? `${num(MEDAL_SCORE[m])}, a ${UNBROKEN_CHAIN}+ chain, no second chance used` : `${num(MEDAL_SCORE[m])} or more`)))))));
+      h('div', { class: 'medal-list' }, ...MEDALS.filter((m): m is Exclude<Medal, 'none'> => m !== 'none').map((m) => h('div', {}, medalIcon(m), h('b', {}, MEDAL_NAME[m]), h('span', {}, m === 'unbroken' ? `${num(MEDAL_SCORE[m])}, a ${UNBROKEN_CHAIN}+ chain, no broken needles` : `${num(MEDAL_SCORE[m])} or more`)))))));
 
 // ---------- Stats ----------
 
