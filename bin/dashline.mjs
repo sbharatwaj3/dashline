@@ -23,8 +23,9 @@ if (args.includes('--help') || args.includes('-h')) {
   dashline --build    rebuild first, even if nothing changed`);
   process.exit(0);
 }
-if (Number(process.versions.node.split('.')[0]) < 20) {
-  console.error(`Dashline needs Node 20 or newer. You have ${process.versions.node}. Get it from https://nodejs.org`);
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < 20 || major === 21 || (major === 20 && minor < 19) || (major === 22 && minor < 12)) {
+  console.error(`Dashline needs Node 22.12 or newer. You have ${process.versions.node}. Get it from https://nodejs.org`);
   process.exit(1);
 }
 

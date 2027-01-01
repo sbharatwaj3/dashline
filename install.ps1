@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-  Write-Host 'Dashline needs Node 20 or newer. Get it from https://nodejs.org'
+  Write-Host 'Dashline needs Node 22.12 or newer. Get it from https://nodejs.org'
   exit 1
 }
 function Invoke-Npm {

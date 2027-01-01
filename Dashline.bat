@@ -3,7 +3,7 @@ rem Double-click to play Dashline on Windows.
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (
-  echo Dashline needs Node 20 or newer. Get it from https://nodejs.org
+  echo Dashline needs Node 22.12 or newer. Get it from https://nodejs.org
   pause
   exit /b 1
 )

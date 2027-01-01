@@ -4,7 +4,7 @@ A fast browser game about one move. You are a small glowing spark. Aim, dash, sl
 
 ## Install and play
 
-You need [Node](https://nodejs.org) 20 or newer. Get this folder (clone it or unzip it), open a terminal inside it, and run one line.
+You need [Node](https://nodejs.org) 22.12 or newer (20.19 also works). Get this folder (clone it or unzip it), open a terminal inside it, and run one line.
 
 ### Windows (PowerShell)
 
